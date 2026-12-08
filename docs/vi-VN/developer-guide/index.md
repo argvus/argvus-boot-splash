@@ -34,7 +34,7 @@ quy trình) xem [DEVELOPMENT.md](https://github.com/argvus/argvus-boot-splash/bl
 | --- | --- |
 | [Kiến trúc chủ đề](/docs/argvus-boot-splash/developer-guide/theme/)| Bộ mô tả, mô hình kết xuất, kho tài sản, hướng dẫn kịch bản, hằng số bố cục, token thiết kế, bitmap UKI, cách sửa đổi chủ đề |
 | [Bao bì](/docs/argvus-boot-splash/developer-guide/packaging/)| Hai PKGBUILD, được chia sẻ`functions.sh`, cài đặt hooks, quy trình xây dựng cục bộ, mục tiêu Make, các yêu cầu trước |
-| [CI và các bản phát hành](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml`từng bước, kiểm tra tổng, ký, bí mật, xuất bản và quản lý phiên bản |
+| [CI và các bản phát hành](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml`từng bước, kiểm tra tổng, bí mật, xuất bản và quản lý phiên bản |
 | [Các quy ước và những khoảng trống đã biết](/docs/argvus-boot-splash/developer-guide/workflow/)| Quy tắc nhà, bản đồ tài liệu, và các điểm không nhất quán được phát hiện khi kiểm toán kho lưu trữ |
 
 ## Tham khảo nhanh

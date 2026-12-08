@@ -1,6 +1,6 @@
 ---
 title: CI e Lançamentos
-description: Validação, integração contínua, assinatura e fluxo de lançamento.
+description: Validação, integração contínua, checksums e fluxo de lançamento e publicação.
 ---
 
 # CI e lançamentos
@@ -17,7 +17,7 @@ Para o pacote em si, veja [empacotamento](/pt/docs/argvus-boot-splash/developer-
 
 - exige `bash`, `makepkg` e `shellcheck`;
 - `shellcheck` + `bash -n` em `tools/sh/*.sh` e `packaging/arch/common/*.sh`;
-- faz source dos dois PKGBUILDs e compara os metadados extraídos — CI e local
+- faz source dos dois PKGBUILDs e compara os metadados extraídos — remoto e local
   precisam ser iguais;
 - `makepkg -p PKGBUILD --printsrcinfo` dentro de `ci/` e `local/` (interpreta o
   arquivo como o makepkg faria);
@@ -43,62 +43,58 @@ dicionário, senão a CI falha.
 ## Pipeline de lançamento
 
 `.github/workflows/release.yml` — gatilhos: push de uma tag `v*`, ou
-`workflow_dispatch` com uma tag existente (rebuild controlado). Grupo de
-concorrência `release-<ref>`, sem cancelamento.
+`workflow_dispatch` com uma tag existente (rebuild controlado; iniciar na branch
+`main`). Grupo de concorrência `release-<ref>`, sem cancelamento. Pull requests não
+disparam o workflow.
 
-Etapas:
+Job `package`:
 
 1. **Checkout** da tag (no dispatch usa `inputs.tag`).
 2. **Etapa de versão**: valida a tag contra
    `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`, falha se `url` estiver vazio em
-   `packaging/arch/remote/PKGBUILD` e então reescreve o `pkgver` a partir da tag.
-3. **Validação**: `make validate`.
-4. **Build** como `builder` sem privilégio: `updpkgsums` (resolve e valida o
+   `packaging/arch/remote/PKGBUILD`, recusa a versão `0.0.0` (versão de
+   desenvolvimento) e então reescreve o `pkgver` a partir da tag.
+3. **Instalar dependências de build**: as `makedepends`/`checkdepends` que não são do
+   ARGVUS são instaladas com pacman (pacotes `argvus*` são ignorados, pois o build
+   usa `--nodeps`).
+4. **Validação**: `make validate`.
+5. **Build** como `builder` sem privilégio: `updpkgsums` (resolve e valida o
    `sha256sums` real) e depois
    `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`.
    Localiza o `.pkg.tar.zst` e falha se nenhum existir.
-5. **namcap** no pacote.
-6. **Assinatura**: importa `GPG_PRIVATE_KEY` em um `GNUPGHOME` descartável
-   (`mktemp -d`, modo 700), verifica se a chave secreta importada corresponde a
-   `GPG_KEY_ID` (ID curto ou fingerprint) e cria um `.sig` destacado com
-   `--pinentry-mode loopback --passphrase-fd 0`.
-7. **Verificação da assinatura** em um `GNUPGHOME` novo — o lançamento falha se a
-   assinatura não verificar.
-8. **Upload do artefato** (`upload-artifact@v4`, `retention-days: 1`, pacote +
-   assinatura, `if-no-files-found: error`).
-9. **Publicação**: faz checkout de `argvus/packages` com `PACKAGES_REPO_TOKEN`,
-   copia o pacote e o `.sig` para `public/arch/x86_64`, roda
-   `repo-add -R argvus.db.tar.gz <pkg>`, assina `argvus.db.tar.gz`,
-   `argvus.files.tar.gz`, `argvus.db` e `argvus.files` e então commita como
-   `github-actions[bot]` e envia. Um diff sem mudanças sai com 0 sem commitar.
-10. **Release no GitHub**: `softprops/action-gh-release@v2` com notas geradas e o
-    pacote mais a assinatura como anexos.
+6. **namcap** no pacote.
+7. **Checksums**: grava `SHA256SUMS` ao lado do pacote.
+8. **Upload do artefato** (`upload-artifact@v7`, `retention-days: 7`, pacote +
+   `SHA256SUMS`, `if-no-files-found: error`).
+9. **Release no GitHub**: `softprops/action-gh-release@v3` com notas geradas e o
+   pacote + `SHA256SUMS` como anexos.
 
-## Checksums, assinatura e segredos
+Job `publish` (depois de `package`):
+
+10. **Solicitação de publicação**: envia um `repository_dispatch` `publish-package`
+    para `orbitbits/packaging` (`package_type=arch`, o repositório de origem, o ID
+    da execução e o nome do artefato), autenticado com o segredo
+    `ORBITBITS_PACKAGING_TOKEN`. O pacote não é assinado nem enviado aqui:
+    `orbitbits/packaging` o valida, assina com a chave da OrbitBits e publica no
+    repositório pacman `orbitbits`.
+
+## Checksums e segredos
 
 - Não existe `SKIP`: `sha256sums` é sempre um digest real, calculado no momento
   do build (local) ou via `updpkgsums` (CI de release).
 - Mantenha `sha256sums=()` **vazio** no repositório.
-- Os lançamentos são assinados com GPG (`.sig` do pacote, `argvus.db.tar.gz`,
-  `argvus.files.tar.gz`, `argvus.db`, `argvus.files`).
-- `GPG_PASSPHRASE` precisa ser não vazia; o workflow recusa uma senha vazia.
+- Os lançamentos deste repositório não são assinados. Cada release no GitHub
+  inclui `SHA256SUMS`; os pacotes do repositório pacman da OrbitBits são assinados
+  por `orbitbits/packaging`.
 
-Preparando a chave:
-
-```sh
-gpg --full-generate-key            # RSA 4096, sem expiração recomendado
-gpg --list-secret-keys --with-colons | grep ^sec:   # anote o KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # o que o workflow importa
-```
-
-Em **Settings → Secrets and variables → Actions** do repositório:
+Em **Settings → Secrets and variables → Actions** do repositório (ou como segredo
+de organização compartilhado com os repositórios que publicam):
 
 | Segredo | Valor |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | saída de `gpg --armor --export-secret-keys KEY_ID` |
-| `GPG_KEY_ID` | ID ou fingerprint esperado da chave de assinatura |
-| `GPG_PASSPHRASE` | senha não vazia da chave de assinatura |
-| `PACKAGES_REPO_TOKEN` | PAT com escopo `contents:write` em `argvus/packages` |
+| `ORBITBITS_PACKAGING_TOKEN` | token de granularidade fina limitado a `orbitbits/packaging`, com Contents: read and write |
+
+Nenhuma chave GPG é necessária. O job `publish` falha se o segredo não estiver definido.
 
 ## Publicando um lançamento
 
@@ -111,7 +107,7 @@ Antes de criar a tag:
      `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`;
    - sem `url`, o lançamento **falha de propósito** com uma mensagem clara.
 2. Sincronize versões/metadados em `packaging/arch/local/PKGBUILD` e
-   `packaging/arch/remote/PKGBUILD`.
+   `packaging/arch/remote/PKGBUILD`. O primeiro lançamento real é `0.1.0`.
 3. Crie e envie a tag:
 
    ```sh
@@ -119,8 +115,11 @@ Antes de criar a tag:
    git push origin v0.1.0
    ```
 
-   O workflow também pode ser iniciado manualmente com uma tag `v*` existente no
-   campo `tag`, o que é útil para um rebuild controlado.
+   O workflow também pode ser iniciado manualmente na branch `main` com uma tag `v*`
+   existente no campo `tag`, o que é útil para um rebuild controlado. Os arquivos
+   publicados são imutáveis, então um rebuild com conteúdo diferente precisa de um
+   `pkgrel` maior. Para repetir uma publicação que falhou, execute novamente apenas
+   o job `publish` com falha.
 
 ## Versionamento
 

@@ -1,6 +1,6 @@
 ---
 title: 持续集成和发布
-description: 验证、持续集成、签名和发布工作流。
+description: 验证、持续集成、校验和以及发布与公开工作流。
 ---
 # 持续集成和发布
 
@@ -13,105 +13,90 @@ description: 验证、持续集成、签名和发布工作流。
 `tools/sh/validate.sh` 是必需的门禁：
 
 - 需要 `bash`、`makepkg`、`shellcheck`；
-- `shellcheck` + `bash -n` 在 `tools/sh/*.sh` 和 `packaging/arch/common/*.sh` 上；
-- 获取 PKGBUILD 并比较提取的元数据——远程和本地必须匹配；
-- `makepkg -p PKGBUILD --printsrcinfo` 在 `ci/` 和 `local/` 中（像 makepkg 一样解析文件）；
-- `git diff --check`（空白/冲突标记）。
+- 对 `tools/sh/*.sh` 和 `packaging/arch/common/*.sh` 执行 `shellcheck` + `bash -n`；
+- 读取两个 PKGBUILD 并比较提取的元数据，远程和本地必须一致；
+- 在 `ci/` 和 `local/` 中执行 `makepkg -p PKGBUILD --printsrcinfo`（像 makepkg 一样解析文件）；
+- `git diff --check`（空白和冲突标记）。
 
 ## 持续集成
 
-`.github/workflows/ci.yml`（推送/PR 到 `main`、`archlinux:latest` 容器）：
+`.github/workflows/ci.yml`（推送/PR 到 `main`，`archlinux:latest` 容器）：
 
 1. 安装 `base-devel git namcap pacman-contrib shellcheck sudo`；
 2. `make validate`；
-3. 以 **非特权** `builder` 用户身份构建（`sudo -u builder env HOME=/home/builder make build`）——makepkg 拒绝以 root 身份运行，并且工作区首先被 `chown`；
-4. 一个单独的 `spellcheck` 任务使用 cspell.json 运行 `cspell-action@v6`。
+3. 以**非特权**的 `builder` 用户构建（`sudo -u builder env HOME=/home/builder make build`）。makepkg 拒绝以 root 运行，因此工作区会先执行 `chown`；
+4. 单独的 `spellcheck` 任务使用 `cspell.json` 运行 `cspell-action@v6`。
 
- `cspell.json` `namcap` 安装时在 `pkgbuild_local.sh` 内运行，因此本地构建显示的 lint 与 CI 相同。拼写检查配置为 `cspell.json`，工作区词典在 `.cspell/custom-dictionary-workspace.txt`——新技术术语（shell 标志、工具名称）属于该词典，否则 CI 将失败。
+安装了 `namcap` 时，它会在 `pkgbuild_local.sh` 中运行，因此本地构建与 CI 显示相同的 lint 结果。拼写检查配置为 `cspell.json`，工作区词典为 `.cspell/custom-dictionary-workspace.txt`。新的技术术语（shell 选项、工具名称）必须加入该词典，否则 CI 会失败。
 
 ## 发布流水线
 
-`.github/workflows/release.yml` —— 触发条件：推送 `v*` 标签，或使用现有标签的 `workflow_dispatch`（受控重建）。并发组 `release-<ref>`，无取消。
+`.github/workflows/release.yml` ——触发条件：推送 `v*` 标签，或使用已有标签的 `workflow_dispatch`（受控重建；从分支 `main` 启动）。并发组 `release-<ref>`，不取消。拉取请求不会运行它。
 
-步骤：
+任务 `package`：
 
-1. **签出** 标签（dispatch 使用 `inputs.tag`）。
-2. **版本步骤**：将标签与 `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$` 验证，如果 `url` 在 `packaging/arch/remote/PKGBUILD` 中为空则失败，然后从标签重写 `pkgver`。
-3. **验证**：`make validate`。
-4. **以非特权用户构建** `builder`：`updpkgsums`（解析并验证真实的 `sha256sums`）然后 `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`。
-   定位 `.pkg.tar.zst`，如果不存在则失败。
-5. 对软件包进行 **namcap** 检查。
-6. **签名**：将 `GPG_PRIVATE_KEY` 导入到临时 `GNUPGHOME`（`mktemp -d`，模式 700），验证导入的私钥是否匹配 `GPG_KEY_ID`（短 ID 或指纹），并使用 --pinentry-mode loopback --passphrase-fd 0 创建独立的 `.sig`。
-7. 在新的  `--pinentry-mode loopback --passphrase-fd 0` `GNUPGHOME` 中 **验证签名**——如果签名验证失败，发布将失败。
-8. **上传制品**（`upload-artifact@v4`、`retention-days: 1`、软件包 +
-   签名, `if-no-files-found: error`)。
-9. **发布**：使用 PACKAGES_REPO_TOKEN 检出 `argvus/packages`，将包和  `PACKAGES_REPO_TOKEN` `.sig` 复制到 `public/arch/x86_64`，运行 `repo-add -R argvus.db.tar.gz <pkg>`，签署 `argvus.db.tar.gz`、`argvus.files.tar.gz`、`argvus.db` 和 `argvus.files`，然后作为 `github-actions[bot]` 提交并推送。没有变化的差异将以 0 退出而不会提交。
-10. **GitHub 发布**：`softprops/action-gh-release@v2` 生成的说明以及作为资源的包和签名。
+1. **检出**标签（dispatch 使用 `inputs.tag`）。
+2. **版本步骤**：按 `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$` 验证标签；如果 `packaging/arch/remote/PKGBUILD` 中的 `url` 为空则失败；拒绝开发版本 `0.0.0`；然后用标签重写 `pkgver`。
+3. **安装构建依赖**：非 ARGVUS 的 `makedepends`/`checkdepends` 通过 pacman 安装（`argvus*` 包会被跳过，因为构建使用 `--nodeps`）。
+4. **验证**：`make validate`。
+5. 以非特权的 `builder` **构建**：先执行 `updpkgsums`（解析并验证真实的 `sha256sums`），再执行 `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`。查找 `.pkg.tar.zst`，若不存在则失败。
+6. 对软件包执行 **namcap**。
+7. **校验和**：在软件包旁边写入 `SHA256SUMS`。
+8. **上传制品**（`upload-artifact@v7`，`retention-days: 7`，软件包 + `SHA256SUMS`，`if-no-files-found: error`）。
+9. **GitHub 发布**：使用 `softprops/action-gh-release@v3`，以自动生成的说明和软件包 + `SHA256SUMS` 作为附件。
 
-## 校验和、签名与秘密
+任务 `publish`（在 `package` 之后）：
 
-- 没有 `SKIP`：`sha256sums` 总是一个真实的摘要，在构建时（本地）或通过 `updpkgsums`（发布 CI）计算。
-- 在仓库中保持 `sha256sums=()` **为空**。
-- 发布时使用 GPG 签名（包 `.sig`、`argvus.db.tar.gz`、`argvus.files.tar.gz`、`argvus.db`、`argvus.files`）。
-- `GPG_PASSPHRASE` 必须非空；工作流会拒绝空的密码短语。
+10. **请求发布**：向 `orbitbits/packaging` 发送 `publish-package` 的 repository dispatch（`package_type=arch`、源仓库、运行 ID 和制品名称），使用 `ORBITBITS_PACKAGING_TOKEN` 密钥进行认证。此处不对软件包签名，也不上传它：`orbitbits/packaging` 会验证它，使用 OrbitBits 密钥签名，并发布到 pacman 仓库 `orbitbits`。
 
-准备密钥：
+## 校验和与密钥
 
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
-在仓库的 **设置 → 密钥和变量 → Actions** 中：
+- 不使用 `SKIP`：`sha256sums` 始终是真实摘要，在构建时（本地）或通过 `updpkgsums`（发布 CI）计算。
+- 仓库中的 `sha256sums=()` 保持**为空**。
+- 本仓库的发布不做签名。每个 GitHub 发布都包含 `SHA256SUMS`；OrbitBits pacman 仓库中的软件包由 `orbitbits/packaging` 签名。
+
+在仓库的 **Settings → Secrets and variables → Actions** 中（或作为与发布仓库共享的组织密钥）：
 
 | 密钥 | 值 |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys KEY_ID` 输出 |
-| `GPG_KEY_ID` | 预期的密钥 ID 或指纹 |
-| `GPG_PASSPHRASE` | 签名密钥的非空密码 |
-| `PACKAGES_REPO_TOKEN` | 在 argvus/packages 上带有 `contents:write` 的 PAT |
+| `ORBITBITS_PACKAGING_TOKEN` | 仅限 `orbitbits/packaging` 的细粒度令牌（Contents: read and write） |
+
+不需要 GPG 密钥。如果未设置该密钥，`publish` 任务会失败。
 
 ## 发布版本
 
 在打标签之前：
 
-1. 在 `argvus/packages` 中填写 `url` 的真实仓库：
-   - GitHub： `packaging/arch/remote/PKGBUILD` `url="https://github.com/argvus/argvus-boot-splash"`（源代码使用 `${url}/archive/refs/tags/v${pkgver}.tar.gz`）；
+1. 在 `packaging/arch/remote/PKGBUILD` 中把 `url` 填写为真实仓库：
+   - GitHub：`url="https://github.com/argvus/argvus-boot-splash"`（源使用 `${url}/archive/refs/tags/v${pkgver}.tar.gz`）；
    - GitLab：将 `source=` 调整为 `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`；
-   - 没有 `url` 时，发布**会故意失败**并显示清晰的消息。
-2. 同步 `packaging/arch/local/PKGBUILD` 和 `packaging/arch/remote/PKGBUILD` 中的版本/元数据。
+   - 没有 `url` 时，发布会**故意失败**并给出明确提示。
+2. 同步 `packaging/arch/local/PKGBUILD` 和 `packaging/arch/remote/PKGBUILD` 中的版本和元数据。第一个正式版本为 `0.1.0`。
 3. 打标签并推送：
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
-还可以使用现有的 `v*` 标签作为其手动启动工作流程
-   `tag` 输入，这对于受控重建很有用。
 
-## 版本控制
+   也可以在分支 `main` 上手动启动工作流，并把已有的 `v*` 标签作为 `tag` 输入，这对受控重建很有用。已发布的文件不可变，因此内容不同的重建需要更大的 `pkgrel`。要重试失败的发布，只需重新运行失败的 `publish` 任务。
 
-- SemVer 在 `pkgver` 中，发布计数在 `pkgrel` 中。
+## 版本管理
 
-## 开发人员故障排除
+- `pkgver` 使用 SemVer，`pkgrel` 记录发布次数。
 
-**发布在“检索源”时失败。** `url` 为空、缺少 `v*` 标签或
-存档 URL 格式与主机不匹配（GitHub 与 GitLab tarball
-布局）。工作流程验证标签模式并在空的情况下早期失败
-`url`。
+## 开发者故障排除
 
-**`updpkgsums` 找不到来源。** 该标签必须存在且之前推送过
-发布作业运行；使用仅本地存在的标签进行调度在此处失败。
+**发布在“检索源”时失败。** `url` 为空、缺少 `v*` 标签，或归档 URL 格式与主机不匹配（GitHub 与 GitLab 的 tarball 结构不同）。工作流会验证标签格式，并在 `url` 为空时尽早失败。
 
-**`make validate` 报告“远程和本地 PKGBUILD 元数据不同步”。**
-将元数据字段（不是 `source=`）从一个 PKGBUILD 复制到另一个。
+**`updpkgsums` 找不到源。** 标签必须已存在并已推送，然后发布任务才会运行；使用仅存在于本地的标签进行 dispatch 会在此处失败。
 
-**新术语的拼写检查失败。** 将其添加到
-`.cspell/custom-dictionary-workspace.txt`（`argvus` 字典，`addWords：
-true`), not to `ignorePaths`。
+**`make validate` 报告“远程和本地 PKGBUILD 元数据不同步”。** 将元数据字段（不包括 `source=`）从一个 PKGBUILD 复制到另一个。
 
-**`sudo` 请求在 `make install` 或 `libfakeroot.so … LD_PRELOAD` 内部出现错误。** 一个 `package()` 调用 `make install` 而不是使用 `install -Dm*`。两个 PKGBUILD 都调用 `arch_package_splash_payload`，而它并没有；确保没有人重新引入 `make` 调用。
+**新术语导致拼写检查失败。** 将其添加到 `.cspell/custom-dictionary-workspace.txt`（`argvus` 词典，`addWords: true`），不要加到 `ignorePaths`。
 
-**`makepkg` 拒绝运行。** 它不能以 root 身份运行。请以普通用户或 `sudo -u <user> make build` 运行构建。
+**`make install` 中要求 `sudo`，或出现 `libfakeroot.so … LD_PRELOAD` 错误。** `package()` 调用了 `make install`，而不是使用 `install -Dm*`。两个 PKGBUILD 都调用 `arch_package_splash_payload`，它不会调用 `make`；请确认没有人重新引入 `make` 调用。
 
-**软件包已安装，但启动画面未更改。** initramfs 未重建。对于本地测试，请调用 `sudo plymouth --show-splash` 而不是重启，或者使用 `sudo mkinitcpio -P` / `sudo dracut --regenerate-all` 重新构建。
+**`makepkg` 拒绝运行。** 不能以 root 身份运行。请以普通用户身份构建，或使用 `sudo -u <user> make build`。
+
+**软件包已安装，但启动画面没有变化。** initramfs 没有重建。本地测试时，请调用 `sudo plymouth --show-splash` 而不是重启，或者使用 `sudo mkinitcpio -P` / `sudo dracut --regenerate-all` 重建。

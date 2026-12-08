@@ -52,7 +52,7 @@ make install    # sudo pacman -U that file
 [CONTRIBUTING.md](https://github.com/argvus/.github/blob/main/CONTRIBUTING.md).
 | [                                                                ﺮﭽﮑﯿﭩﯿﮐﺭﺁ ﻢﯿﮭﺗ](/docs/argvus-boot-splash/developer-guide/theme/)| ﮟﯾﺮﮐ ﻞﯾﺪﺒﺗ ﮯﺴﯿﮐ ﻮﮐ ﻢﯿﮭﺗ ،ﭗﯿﻣ ﭧﺑ ﯽﺋﺁ ﮯﮐ ﻮﯾ ،ﺰﻨﮐﻮﭨ ﻦﺋﺍﺰﯾﮈ ،ﺮﺻﺎﻨﻋ ﻞﻘﺘﺴﻣ ﮯﮐ ﭦﺅﺁ
 | [Packaging](/docs/argvus-boot-splash/developer-guide/packaging/) | The two PKGBUILDs, shared functions.sh, install hooks, local build pipeline, Make targets, prerequisites |
-| [CI اور ریلیز](/docs/argvus-boot-splash/developer-guide/ci-releases/) | validate.sh، ci.yml، release.yml مرحلہ وار، چیکسم، دستخط، راز، اشاعت اور ورژن بنانا |
+| [CI اور ریلیز](/docs/argvus-boot-splash/developer-guide/ci-releases/) | validate.sh، ci.yml، release.yml مرحلہ وار، چیکسم، راز، اشاعت اور ورژن بنانا |
 | [                                                             ﻼ﻿ﺧ ﻑﻭﺮﻌﻣ ﺭﻭﺍ ﺝﺍﻭﺭ](/docs/argvus-boot-splash/developer-guide/workflow/)| ﺕﺍﺩﺎﻀﺗ ﯽﻟﺍﻭ ﮯﻧﺎﺟ ﯽﺋﺎﭘ ﺖﻗﻭ ﮯﺗﺮﮐ ﭦﮈﺁ ﺎﮐ ﯼﺮﭨﺯﻮﭙﯾﺭ ﺭﻭﺍ ،ﮧﺸﻘﻧ ﺎﮐ ﺕﺍﺰﯾﻭﺎﺘﺳﺩ ،ﺰﻟﻭﺭ
                                                             :ﮍﺟ ﯽﮐ ﮦﺎﮔ ﮦﺮﯿﺧﺫ -[README.md](https://github.com/argvus/argvus-boot-splash/blob/main/README.md)
                                                       :ﺕﺍﺰﯾﻭﺎﺘﺳﺩ ﮯﯿﻟ ﮯﮐ ﻑﺭﺎﺻ -[                                                               ﯽﺋﺎﻤﻨﮨﺭ ﯽﮐ ﻑﺭﺎﺻ](/docs/argvus-boot-splash/)

@@ -1,6 +1,6 @@
 ---
 title: CI ve Sürümler
-description: Doğrulama, sürekli entegrasyon, imzalama ve sürüm iş akışı.
+description: Doğrulama, sürekli entegrasyon, sağlama toplamları ve sürüm ile yayımlama iş akışı.
 ---
 
 # CI ve sürümler
@@ -16,152 +16,91 @@ Paket için bkz. [paketleme](/docs/argvus-boot-splash/developer-guide/packaging/
 `tools/sh/validate.sh` gerekli kapıdır:
 
 - `bash`, `makepkg`, `shellcheck` gerektirir;
-- `shellcheck` + `bash -n` `tools/sh/*.sh` ve `packaging/arch/common/*.sh` üzerinde;
-- kaynakları hem PKGBUILD'leri alır hem de çıkarılan meta verileri karşılaştırır — uzak ve yerel
-  maç;
-- `makepkg -p PKGBUILD --printsrcinfo` `ci/` ve `local/` içinde olmalıdır (
-dosyasını makepkg'in yaptığı şekilde ayrıştırır);
-- `git diff --check` (boşluk / çakışma işaretleri).
+- `tools/sh/*.sh` ve `packaging/arch/common/*.sh` üzerinde `shellcheck` + `bash -n`;
+- iki PKGBUILD dosyasını okur ve çıkarılan meta verileri karşılaştırır: uzak ve yerel eşleşmelidir;
+- `ci/` ve `local/` içinde `makepkg -p PKGBUILD --printsrcinfo` (dosyayı makepkg'in yaptığı gibi ayrıştırır);
+- `git diff --check` (boşluk ve çakışma işaretleri).
 
 ## Sürekli entegrasyon
 
-`.github/workflows/ci.yml` (`main`, `archlinux:latest` konteynırına push/PR):
+`.github/workflows/ci.yml` (`main` dalına push/PR, `archlinux:latest` konteyneri):
 
-1. `base-devel git namcap pacman-contrib shellcheck sudo`'yi yükle;
+1. `base-devel git namcap pacman-contrib shellcheck sudo` paketlerini kurar;
 2. `make validate`;
-3. yetkisiz bir `builder` kullanıcısı olarak derleyin
-   (`sudo -u builder env HOME=/home/builder make build`) — makepkg çalışmayı reddediyor
-kök olarak ve çalışma alanı önce `chown`ed olarak ayarlandı;
-4. ayrı bir `spellcheck` işi, cspell.json ile `cspell-action@v6` çalıştırır.
+3. ayrıcalıksız `builder` kullanıcısı olarak derler
+   (`sudo -u builder env HOME=/home/builder make build`). makepkg root olarak çalışmayı reddeder, bu yüzden çalışma alanı önce `chown` edilir;
+4. ayrı bir `spellcheck` işi `cspell.json` ile `cspell-action@v6` çalıştırır.
 
- `cspell.json` `namcap`, kurulduğunda `pkgbuild_local.sh` içinde çalışır, bu nedenle yerel derlemeler CI ile aynı linti
-verir. Yazım denetimi yapılandırması `cspell.json` olup, çalışma alanı
-sözlüğü `.cspell/custom-dictionary-workspace.txt` içindedir — yeni teknik terimler
-(kabuk bayrakları, araç isimleri) o sözlükte yer almalıdır, aksi takdirde CI başarısız olur.
+`namcap` kuruluysa `pkgbuild_local.sh` içinde çalışır, bu yüzden yerel derlemeler CI ile aynı lint sonuçlarını gösterir. Yazım denetimi yapılandırması `cspell.json` dosyasındadır ve çalışma alanı sözlüğü `.cspell/custom-dictionary-workspace.txt` içindedir. Yeni teknik terimler (kabuk bayrakları, araç adları) bu sözlüğe eklenmelidir, aksi halde CI başarısız olur.
 
-## Yayın hattı
+## Sürüm hattı
 
-`.github/workflows/release.yml` — tetikleyiciler: bir `v*` etiketi itildiğinde, veya
-`workflow_dispatch` mevcut bir etiketle (kontrollü yeniden derleme). Eşzamanlılık grubu
-`release-<ref>`, iptal yok.
+`.github/workflows/release.yml` — tetikleyiciler: bir `v*` etiketinin itilmesi veya mevcut bir etiketle `workflow_dispatch` (kontrollü yeniden derleme; `main` dalından başlatın). Eşzamanlılık grubu `release-<ref>`, iptal yok. Pull request'ler bunu çalıştırmaz.
 
-Adımlar:
+`package` işi:
 
-1. **Checkout** the tag (dispatch uses
+1. Etiketi **checkout** eder (dispatch `inputs.tag` kullanır).
+2. **Sürüm adımı**: etiketi `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$` ile doğrular, `packaging/arch/remote/PKGBUILD` içinde `url` boşsa başarısız olur, geliştirme sürümü `0.0.0`'ı reddeder ve ardından `pkgver` değerini etiketten yeniden yazar.
+3. **Derleme bağımlılıklarını kurar**: ARGVUS dışındaki `makedepends`/`checkdepends` pacman ile kurulur (derleme `--nodeps` ile yapıldığı için `argvus*` paketleri atlanır).
+4. **Doğrula**: `make validate`.
+5. Ayrıcalıksız `builder` olarak **derler**: `updpkgsums` (gerçek `sha256sums` değerini çözer ve doğrular), ardından `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. `.pkg.tar.zst` dosyasını arar ve yoksa başarısız olur.
+6. Pakette **namcap** çalıştırır.
+7. **Sağlama toplamları**: paketin yanına `SHA256SUMS` yazar.
+8. **Artefakt yükler** (`upload-artifact@v7`, `retention-days: 7`, paket + `SHA256SUMS`, `if-no-files-found: error`).
+9. **GitHub sürümü**: `softprops/action-gh-release@v3` ile, üretilen notlar ve paket + `SHA256SUMS` ek dosya olarak.
 
-).
-2. **Sürüm adımı**: etiketi  ile doğrular
+`publish` işi (`package` işinden sonra):
 
-, fails if
+10. **Yayımlama isteği**: `orbitbits/packaging` deposuna bir `publish-package` repository dispatch gönderir (`package_type=arch`, kaynak depo, çalıştırma kimliği ve artefakt adı) ve `ORBITBITS_PACKAGING_TOKEN` gizli anahtarı ile kimlik doğrular. Paket burada imzalanmaz veya yüklenmez: `orbitbits/packaging` doğrular, OrbitBits anahtarıyla imzalar ve `orbitbits` pacman deposuna yayımlar.
 
- is empty in
+## Sağlama toplamları ve gizli anahtarlar
 
-, then rewrites
+- `SKIP` yoktur: `sha256sums` her zaman gerçek bir özettir ve derleme sırasında (yerel) veya `updpkgsums` ile (sürüm CI) hesaplanır.
+- Depoda `sha256sums=()` **boş** kalmalıdır.
+- Bu depodaki sürümler imzalanmaz. Her GitHub sürümü `SHA256SUMS` içerir; OrbitBits pacman deposundaki paketler `orbitbits/packaging` tarafından imzalanır.
 
- from the tag.
-3. **Validate**:  pkgver  packaging/arch/remote/PKGBUILD  url  ^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$  `inputs.tag`  `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`  `url`  `packaging/arch/remote/PKGBUILD`  `pkgver` `make validate`.
-4. **Build** as unprivileged
+Depodaki **Settings → Secrets and variables → Actions** bölümünde (veya yayımlayan depolarla paylaşılan bir kuruluş gizli anahtarı olarak):
 
-:
-
- (resolves and validates the
-gerçek  updpkgsums  `builder`  `updpkgsums` `sha256sums`) sonra
-`makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`.
-`.pkg.tar.zst`'yi bulur ve hiçbiri yoksa başarısız olur.
-5. pakette **namcap**.
-6. **İmza**: `GPG_PRIVATE_KEY`'yi geçici bir `GNUPGHOME`'ye aktarır (`mktemp -d`,
-mod 700), içe aktarılan gizli anahtarın `GPG_KEY_ID` (kısa ID veya
-parmak izi) ile eşleştiğini doğrular ve
-`.sig` ile `--pinentry-mode loopback --passphrase-fd 0` oluşturur.
-7. **İmza doğrula** yeni bir `GNUPGHOME`'da — imza
-ile doğrulanmazsa sürüm başarısız olur.
-8. **Artefakt yükle** (`upload-artifact@v4`, `retention-days: 1`, paket +
-imza, `if-no-files-found: error`).
-9. **Yayınla**: `argvus/packages`'yi `PACKAGES_REPO_TOKEN` ile kontrol et,
-paketi ve `.sig`'yi `public/arch/x86_64` içine kopyala,
-`repo-add -R argvus.db.tar.gz <pkg>`'yi çalıştır, `argvus.db.tar.gz`'yi imzala,
-`argvus.files.tar.gz`, `argvus.db` ve `argvus.files` ardından
-olarak commit edin `github-actions[bot]` ve push yapın. Değişiklik yoksa diff 0 olarak commit etmeden çıkar.
-10. **GitHub sürümü**: `softprops/action-gh-release@v2` oluşturulan notlarla
-ve paket + imzayı varlıklar olarak.
-
-## Checksum'lar, imzalama ve gizli bilgiler
-
-- `SKIP` yok: `sha256sums` her zaman gerçek bir özet olup, yapı
-zamanı (yerel) veya `updpkgsums` aracılığıyla (sürüm CI) hesaplanır.
-- Depoda `sha256sums=()` **boş** bırakın.
-- Sürümler GPG ile imzalanmıştır (paket `.sig`, `argvus.db.tar.gz`,
-`argvus.files.tar.gz`, `argvus.db`, `argvus.files`).
-- `GPG_PASSPHRASE` boş olmamalıdır; iş akışı boş bir parola reddeder.
-
-Anahtarı hazırlayın:
-
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
-
-Depodaki **Ayarlar → Sırlar ve değişkenler → Eylemler** kısmında:
-
-| Gizli | Değer |
+| Gizli anahtar | Değer |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys KEY_ID` çıkışı |
-| `GPG_KEY_ID` | beklenen anahtar kimliği veya parmak izi |
-| `GPG_PASSPHRASE` | imzalama anahtarının boş olmayan parolası |
-| `PACKAGES_REPO_TOKEN` | `argvus/packages` üzerinde `contents:write` ile PAT |
+| `ORBITBITS_PACKAGING_TOKEN` | yalnızca `orbitbits/packaging` ile sınırlı, ayrıntılı token (Contents: read and write) |
 
-## Bir sürüm yayımlama
+GPG anahtarı gerekmez. Bu gizli anahtar ayarlanmamışsa `publish` işi başarısız olur.
+
+## Sürüm yayımlama
 
 Etiketlemeden önce:
 
-1. Gerçek depoyu kullanarak `url` değerini `packaging/arch/remote/PKGBUILD` alanına doldurun:
-   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (kaynak
-`${url}/archive/refs/tags/v${pkgver}.tar.gz` kullanır);
-   - GitLab: `source=`'i
-'ye ayarla `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`;
-   - `url` olmadan, sürüm **kasıtlı olarak başarısız olur** ve açık bir mesaj verir.
-2. `packaging/arch/local/PKGBUILD` ve
-`packaging/arch/remote/PKGBUILD`.
-3. Etiketleyin ve iletin:
+1. `packaging/arch/remote/PKGBUILD` içindeki `url` alanını gerçek depoyla doldurun:
+   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (kaynak `${url}/archive/refs/tags/v${pkgver}.tar.gz` kullanır);
+   - GitLab: `source=` değerini `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz` olarak ayarlayın;
+   - `url` yoksa sürüm, açık bir mesajla **bilerek başarısız olur**.
+2. `packaging/arch/local/PKGBUILD` ve `packaging/arch/remote/PKGBUILD` içindeki sürüm ve meta verileri eşitleyin. İlk gerçek sürüm `0.1.0`'dır.
+3. Etiketleyin ve gönderin:
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
 
-İş akışı, mevcut bir `v*` etiketi ile
-giriş olarak manuel olarak da başlatılabilir, bu kontrollü bir yeniden oluşturma için faydalıdır.
+   İş akışı, `main` dalında mevcut bir `v*` etiketini `tag` girdisi olarak vererek elle de başlatılabilir; bu, kontrollü yeniden derleme için kullanışlıdır. Yayımlanan dosyalar değiştirilemez, bu yüzden farklı içerikli bir yeniden derleme daha yüksek bir `pkgrel` gerektirir. Başarısız bir yayımlamayı yeniden denemek için yalnızca başarısız olan `publish` işini yeniden çalıştırın.
 
 ## Sürüm oluşturma
 
-- SemVer  `tag` `pkgver` içinde, sürüm sayısı `pkgrel` içinde.
+- `pkgver` içinde SemVer, `pkgrel` içinde sürüm sayısı.
 
 ## Geliştirici sorun giderme
 
-**Kaynaklar alınırken sürüm yayınlama başarısız oluyor.** Boş `url`, eksik `v*` etiketi veya barındırıcıyla eşleşmeyen bir
-arşiv URL formatı (GitHub ve GitLab tarball
-düzeni). İş akışı etiket desenini doğrular ve boş bir
-`url`.
+**Kaynaklar alınırken sürüm başarısız oluyor.** `url` boş, `v*` etiketi eksik veya arşiv URL biçimi barındırıcıyla eşleşmiyor (GitHub ve GitLab tarball düzeni). İş akışı etiket desenini doğrular ve `url` boşsa erken başarısız olur.
 
-üzerinde erken başarısız olur **`updpkgsums` kaynağı bulamıyor.** Etiket mevcut olmalı ve
-sürüm işi çalışır; sadece yerel olarak var olan bir etiketle gönderim burada başarısız olur.
+**`updpkgsums` kaynağı bulamıyor.** Etiket, sürüm işi çalışmadan önce mevcut olmalı ve gönderilmiş olmalıdır; yalnızca yerelde bulunan bir etiketle dispatch burada başarısız olur.
 
-**`make validate` "uzak ve yerel PKGBUILD meta verisi senkronize değil" rapor ediyor.**
-Meta veri alanlarını (`source=` değil) bir PKGBUILD'den diğerine kopyalayın.
+**`make validate` "uzak ve yerel PKGBUILD meta verileri senkronize değil" hatası veriyor.** Meta veri alanlarını (`source=` hariç) bir PKGBUILD'den diğerine kopyalayın.
 
-**Yeni bir terimde yazım denetimi başarısız oluyor.** Bunu
-`.cspell/custom-dictionary-workspace.txt` (`argvus` sözlük, `addWords:
-true`), not to `ignorePaths`.
+**Yeni bir terimde yazım denetimi başarısız oluyor.** Terimi `.cspell/custom-dictionary-workspace.txt` (`argvus` sözlüğü, `addWords: true`) dosyasına ekleyin, `ignorePaths` değerine değil.
 
-**`sudo` `make install` içinde istendi, veya `libfakeroot.so … LD_PRELOAD`
-hatalar.**
- make install  `package()`  `make install` `install -Dm*`. Her iki PKGBUILD de `arch_package_splash_payload`'yi çağırıyor,
-çağırmıyor; kimsenin `make` çağrısını tekrar eklemediğinden emin olun.
+**`make install` içinde `sudo` isteniyor veya `libfakeroot.so … LD_PRELOAD` hataları çıkıyor.** `package()`, `install -Dm*` kullanmak yerine `make install` çağırıyor. Her iki PKGBUILD de `arch_package_splash_payload` fonksiyonunu çağırır; bu fonksiyon `make` çağırmaz. Birinin `make` çağrısını yeniden eklemediğinden emin olun.
 
-**`makepkg` çalışmayı reddediyor.** Root olarak çalıştırılmamalıdır. Yapıyı normal bir
-kullanıcısı veya `sudo -u <user> make build` olarak çalıştırın.
+**`makepkg` çalışmayı reddediyor.** Root olarak çalıştırılmamalıdır. Derlemeyi normal bir kullanıcı olarak veya `sudo -u <user> make build` ile çalıştırın.
 
-**Paket yükleniyor ama açılış ekranı değişmedi.** Initramfs yeniden oluşturulmadı.
-Yerel test için, yeniden başlatmak yerine `sudo plymouth --show-splash` çağırın veya
- `sudo mkinitcpio -P` `sudo dracut --regenerate-all` / sudo dracut --regenerate-all ile yeniden oluşturun.
+**Paket kuruldu ama açılış ekranı değişmedi.** initramfs yeniden oluşturulmadı. Yerel test için yeniden başlatmak yerine `sudo plymouth --show-splash` çağırın ya da `sudo mkinitcpio -P` / `sudo dracut --regenerate-all` ile yeniden oluşturun.

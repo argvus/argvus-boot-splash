@@ -34,7 +34,7 @@ make install    # sudo pacman -U that file
 | --- | --- |
 | [থিম আর্কিটেকচার](/docs/argvus-boot-splash/developer-guide/theme/)| বর্ণনাকারী, রেন্ডারিং মডেল, অ্যাসেট ইনভেন্টরি, স্ক্রিপ্ট ওয়াকথ্রু, লেআউট কনস্ট্যান্টস, ডিজাইন টোকেন, ইউকে আই বিটম্যাপ, থিম কিভাবে পরিবর্তন করবেন |
 | [প্যাকেজিং](/docs/argvus-boot-splash/developer-guide/packaging/)| দুটি PKGBUILD, শেয়ার করা হয়েছে`functions.sh`, হুক ইনস্টল করুন, স্থানীয় বিল্ড পাইপলাইন, মেক টার্গেট, প্রয়োজনীয়তাসমূহ |
-| [সিআই এবং রিলিজ](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml`ধাপে ধাপে, চেকসাম, স্বাক্ষর, গোপনীয়তা, প্রকাশনা এবং সংস্করণায়ন |
+| [সিআই এবং রিলিজ](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml`ধাপে ধাপে, চেকসাম, গোপনীয়তা, প্রকাশনা এবং সংস্করণায়ন |
 | [প্রথা এবং পরিচিত ফাঁক](/docs/argvus-boot-splash/developer-guide/workflow/)| হাউস রুলস, ডকুমেন্টেশন ম্যাপ, এবং রিপোজিটরি অডিট করার সময় পাওয়া অসঙ্গতি |
 
 ## তাত্ক্ষণিক রেফারেন্স

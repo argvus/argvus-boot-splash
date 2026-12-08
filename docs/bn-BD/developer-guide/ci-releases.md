@@ -1,155 +1,106 @@
 ---
 title: CI এবং রিলিজ
-description: যাচাইকরণ, ক্রমাগত ইন্টিগ্রেশন, স্বাক্ষর এবং প্রকাশ ওয়ার্কফ্লো।
+description: যাচাইকরণ, ক্রমাগত ইন্টিগ্রেশন, চেকসাম এবং রিলিজ ও প্রকাশ ওয়ার্কফ্লো।
 ---
 
-# CI এবং প্রকাশ।
+# CI এবং রিলিজ
 
 ভ্যালিডেশন গেট, কন্টিনিউয়াস ইন্টিগ্রেশন জব, রিলিজ পাইপলাইন এবং
 সংস্করণ করার নিয়ম।
 
-। প্যাকেজটির জন্য দেখুন [প্যাকেজিং](/docs/argvus-boot-splash/developer-guide/packaging/); থিমের জন্য দেখুন
+প্যাকেজটির জন্য দেখুন [প্যাকেজিং](/docs/argvus-boot-splash/developer-guide/packaging/); থিমের জন্য দেখুন
 [থিম আর্কিটেকচার](/docs/argvus-boot-splash/developer-guide/theme/)।
 
 ## বৈধতা
 
 `tools/sh/validate.sh` প্রয়োজনীয় গেট:
 
-- প্রয়োজন করে `bash`, `makepkg`, `shellcheck`;
-- `shellcheck` + `bash -n` এ `tools/sh/*.sh` এবং `packaging/arch/common/*.sh`;
-- উভয় PKGBUILD উৎস এবং তুলনা করে নিষ্কাশিত মেটাডেটা — দূরবর্তী এবং স্থানীয় অবশ্যই
-  ম্যাচ
-- `makepkg -p PKGBUILD --printsrcinfo` মধ্যে `ci/` এবং `local/` (ফাইলটি
-পার্স করে যেভাবে makepkg করে);
-- `git diff --check` (স্পেস/সংশ্লেষণ চিহ্ন).
+- প্রয়োজন `bash`, `makepkg`, `shellcheck`;
+- `tools/sh/*.sh` এবং `packaging/arch/common/*.sh` এর উপর `shellcheck` + `bash -n`;
+- উভয় PKGBUILD পড়ে এবং বের করা মেটাডেটা তুলনা করে — রিমোট এবং লোকাল অবশ্যই মেলে;
+- `ci/` এবং `local/` এর ভিতরে `makepkg -p PKGBUILD --printsrcinfo` (makepkg যেভাবে ফাইল পার্স করে);
+- `git diff --check` (হোয়াইটস্পেস এবং কনফ্লিক্ট মার্কার)।
 
 ## ক্রমাগত সংহতকরণ
 
-`.github/workflows/ci.yml` (`main`, `archlinux:latest` কন্টেইনারে push/PR):
+`.github/workflows/ci.yml` (`main`-এ push/PR, `archlinux:latest` কন্টেইনার):
 
 1. `base-devel git namcap pacman-contrib shellcheck sudo` ইনস্টল করুন;
 2. `make validate`;
-3. একজন **অপ্রিভিলেজড** `builder` ব্যবহারকারী হিসেবে তৈরি করুন
-   (`sudo -u builder env HOME=/home/builder make build`) — makepkg চালাতে অস্বীকার করছে
-মূল হিসেবে, এবং কর্মক্ষেত্রটি প্রথমে `chown`ed।
-4. একটি পৃথক `spellcheck` জব `cspell-action@v6` চালায় `cspell.json` দিয়ে।
+3. একজন **অপ্রিভিলেজড** `builder` ব্যবহারকারী হিসেবে বিল্ড করুন
+   (`sudo -u builder env HOME=/home/builder make build`)। makepkg root হিসেবে চলতে অস্বীকার করে, তাই ওয়ার্কস্পেস আগে `chown` করা হয়;
+4. আলাদা `spellcheck` জব `cspell.json` সহ `cspell-action@v6` চালায়।
 
-`namcap` ইনস্টল করলে `pkgbuild_local.sh` এর ভিতরে চলে, তাই স্থানীয় বিল্ডগুলো প্রকাশ পায়
-CI এর মতো একই লিন্ট। স্পেলচেক কনফিগারেশন হলো `cspell.json` ওয়ার্কস্পেসের সাথে
-`.cspell/custom-dictionary-workspace.txt` তে অভিধান — নতুন প্রযুক্তিগত শব্দসমূহ
-(শেল ফ্ল্যাগ, টুল নাম) সেই অভিধানে থাকা উচিত, না হলে CI ব্যর্থ হবে।
+`namcap` ইনস্টল থাকলে `pkgbuild_local.sh`-এর ভিতরে চলে, তাই লোকাল বিল্ডও CI-এর মতো একই lint দেখায়। বানান পরীক্ষার কনফিগারেশন `cspell.json`, ওয়ার্কস্পেস ডিকশনারি `.cspell/custom-dictionary-workspace.txt`। নতুন প্রযুক্তিগত শব্দ (শেল ফ্ল্যাগ, টুলের নাম) সেই ডিকশনারিতে যোগ করতে হবে, না হলে CI ব্যর্থ হবে।
 
 ## রিলিজ পাইপলাইন
 
-`.github/workflows/release.yml` — ট্রিগার: একটি `v*` ট্যাগ পুশ করা, অথবা
-`workflow_dispatch` একটি বিদ্যমান ট্যাগের সাথে (নিয়ন্ত্রিত পুনঃনির্মাণ)। কনকারেন্সি গ্রুপ
-`release-<ref>`, কোনো বাতিলকরণ নেই।
+`.github/workflows/release.yml` — ট্রিগার: একটি `v*` ট্যাগ পুশ, অথবা বিদ্যমান ট্যাগ সহ `workflow_dispatch` (নিয়ন্ত্রিত পুনর্নির্মাণ; শাখা `main` থেকে শুরু করুন)। কনকারেন্সি গ্রুপ `release-<ref>`, বাতিল নেই। পুল রিকোয়েস্টে এটি চলে না।
 
-পদক্ষেপ:
+জব `package`:
 
-1. **চেকআউট** ট্যাগটি (ডিসপ্যাচ ব্যবহার করে `inputs.tag`)।
-2. **ভার্সন ধাপ**: ট্যাগটি
- `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$` `url` এর সাথে যাচাই করে, যদি
-তে `packaging/arch/remote/PKGBUILD` খালি থাকে তাহলে ব্যর্থ হয়, তারপর ট্যাগ থেকে `pkgver` পুনর্লিখন করে।
-3. **ভ্যালিডেট**: `make validate`।
-4. **বিল্ড** অপরিবর্তিত `builder` হিসেবে: `updpkgsums` (
-আসল `sha256sums`) তারপর
-`makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`.
-`.pkg.tar.zst` অবস্থান করে এবং যদি কিছু না থাকে, ব্যর্থ হয়।
-5. **namcap** প্যাকেজে।
-6. **Sign**: একটি throwaway GNUPGHOME-এ `GPG_PRIVATE_KEY` আমদানি করে ( `GNUPGHOME` `mktemp -d`,
-মোড ৭০০), ইমপোর্ট করা সিক্রেট কীটি `GPG_KEY_ID` (ছোট আইডি বা
-ফিঙ্গারপ্রিন্ট) এর সাথে মেলে কিনা যাচাই করে, এবং একটি আলাদা `.sig` তৈরি করে
-`--pinentry-mode loopback --passphrase-fd 0` এর সাথে।
-7. **স্বাক্ষর যাচাই করুন** একটি নতুন `GNUPGHOME` তে — যদি
-স্বাক্ষর যাচাই না করে তবে রিলিজ ব্যর্থ হয়।
-8. **আর্টিফ্যাক্ট আপলোড করুন** (`upload-artifact@v4`, `retention-days: 1`, প্যাকেজ +
-স্বাক্ষর, `if-no-files-found: error`)।
-9. **প্রকাশ করুন**: `argvus/packages` `PACKAGES_REPO_TOKEN` দিয়ে চেক আউট করুন,
-প্যাকেজ এবং `.sig` `public/arch/x86_64` তে কপি করুন,
-`repo-add -R argvus.db.tar.gz <pkg>` চালান, `argvus.db.tar.gz` স্বাক্ষর করুন,
-`argvus.files.tar.gz`, `argvus.db` এবং `argvus.files`, তারপর
-হিসেবে কমিট করুন `github-actions[bot]` এবং পুশ করুন। কোনো পরিবর্তন না থাকলে ডিফ 0 কমিট ছাড়াই এক্সিট করে।
-10. **GitHub রিলিজ**: `softprops/action-gh-release@v2` তৈরি করা নোট সহ
-এবং প্যাকেজ + স্বাক্ষর হিসাবে অ্যাসেট।
+1. ট্যাগ **চেকআউট** (dispatch `inputs.tag` ব্যবহার করে)।
+2. **ভার্সন ধাপ**: ট্যাগ `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$` দিয়ে যাচাই করে, `packaging/arch/remote/PKGBUILD`-এ `url` খালি থাকলে ব্যর্থ হয়, ডেভেলপমেন্ট ভার্সন `0.0.0` প্রত্যাখ্যান করে, তারপর ট্যাগ থেকে `pkgver` পুনরায় লেখে।
+3. **বিল্ড নির্ভরতা ইনস্টল**: ARGVUS-এর বাইরের `makedepends`/`checkdepends` pacman দিয়ে ইনস্টল হয় (`argvus*` প্যাকেজ বাদ যায়, কারণ বিল্ড `--nodeps` দিয়ে হয়)।
+4. **বৈধতা**: `make validate`।
+5. অপ্রিভিলেজড `builder` হিসেবে **বিল্ড**: `updpkgsums` (প্রকৃত `sha256sums` নির্ধারণ ও যাচাই), তারপর `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`। `.pkg.tar.zst` খোঁজে এবং না থাকলে ব্যর্থ হয়।
+6. প্যাকেজে **namcap**।
+7. **চেকসাম**: প্যাকেজের পাশে `SHA256SUMS` লেখে।
+8. **আর্টিফ্যাক্ট আপলোড** (`upload-artifact@v7`, `retention-days: 7`, প্যাকেজ + `SHA256SUMS`, `if-no-files-found: error`)।
+9. **GitHub রিলিজ**: `softprops/action-gh-release@v3` দিয়ে স্বয়ংক্রিয় নোট এবং প্যাকেজ + `SHA256SUMS` অ্যাসেট হিসেবে।
 
-## চেকসাম, সাইনিং এবং সিক্রেটস
+জব `publish` (`package`-এর পরে):
 
-- `SKIP` নামের কোনো কিছু নেই: `sha256sums` সবসময় একটি সত্যিকারের ডাইজেস্ট, যা বিল্ডের সময় হিসাব করা হয়
-সময় (স্থানীয়) বা `updpkgsums` (রিলিজ CI) এর মাধ্যমে।
+10. **প্রকাশের অনুরোধ**: `orbitbits/packaging`-এ `publish-package` repository dispatch পাঠায় (`package_type=arch`, উৎস রিপোজিটরি, run ID এবং আর্টিফ্যাক্টের নাম), `ORBITBITS_PACKAGING_TOKEN` সিক্রেট দিয়ে প্রমাণীকৃত। এখানে প্যাকেজ সাইন বা আপলোড হয় না: `orbitbits/packaging` যাচাই করে, OrbitBits কী দিয়ে সাইন করে এবং pacman রিপোজিটরি `orbitbits`-এ প্রকাশ করে।
+
+## চেকসাম এবং সিক্রেট
+
+- `SKIP` নেই: `sha256sums` সবসময় প্রকৃত ডাইজেস্ট, যা বিল্ডের সময় (লোকাল) অথবা `updpkgsums` (রিলিজ CI) দিয়ে গণনা করা হয়।
 - রিপোজিটরিতে `sha256sums=()` **খালি** রাখুন।
-- রিলিজগুলো GPG-স্বাক্ষরিত (প্যাকেজ `.sig`, `argvus.db.tar.gz`,
-`argvus.files.tar.gz`, `argvus.db`, `argvus.files`)।
-- `GPG_PASSPHRASE` খালি হতে পারবে না; ওয়ার্কফ্লো একটি খালি পাসফ্রেজ গ্রহণ করে না।
+- এই রিপোজিটরির রিলিজগুলো সাইন করা হয় না। প্রতিটি GitHub রিলিজে `SHA256SUMS` থাকে; OrbitBits pacman রিপোজিটরির প্যাকেজ `orbitbits/packaging` সাইন করে।
 
-কী প্রস্তুত করুন:
+রিপোজিটরির **Settings → Secrets and variables → Actions**-এ (অথবা প্রকাশকারী রিপোজিটরির সাথে শেয়ার করা সংস্থার সিক্রেট হিসেবে):
 
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
-
-রিপোজিটরির **Settings → Secrets and variables → Actions**-এ:
-
-| গোপন | মান |
+| সিক্রেট | মান |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys KEY_ID` আউটপুট |
-| `GPG_KEY_ID` | প্রত্যাশিত কী আইডি বা আঙুলের ছাপ |
-| `GPG_PASSPHRASE` | সাইনিং কী এর অ-খালি পাসফ্রেজ |
-| `PACKAGES_REPO_TOKEN` | `contents:write`-এ `argvus/packages` এর সাথে PAT |
+| `ORBITBITS_PACKAGING_TOKEN` | শুধুমাত্র `orbitbits/packaging`-এ সীমাবদ্ধ ফাইন-গ্রেইনড টোকেন (Contents: read and write) |
 
-## একটি রিলিজ প্রকাশ করা
+GPG কী প্রয়োজন নেই। সিক্রেট সেট না থাকলে `publish` জব ব্যর্থ হয়।
+
+## একটি রিলিজ প্রকাশ
 
 ট্যাগ করার আগে:
 
-1. `url` বাস্তব রিপোজিটরির সাথে `packaging/arch/remote/PKGBUILD`-এ পূরণ করুন:
-   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (সোর্স
-ব্যবহার করে `${url}/archive/refs/tags/v${pkgver}.tar.gz`);
-   - GitLab: `source=` কে
-এ সমন্বয় করুন `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`;
-   - ছাড়া `url`, রিলিজটি **উদ্দেশ্যমূলকভাবে ব্যর্থ হয়** স্পষ্ট বার্তা সহ।
-2. `packaging/arch/local/PKGBUILD` এবং
-`packaging/arch/remote/PKGBUILD`.
-3. ট্যাগ এবং পুশ:
+1. `packaging/arch/remote/PKGBUILD`-এ প্রকৃত রিপোজিটরি দিয়ে `url` পূরণ করুন:
+   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (সোর্স `${url}/archive/refs/tags/v${pkgver}.tar.gz` ব্যবহার করে);
+   - GitLab: `source=` সমন্বয় করুন `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`-এ;
+   - `url` ছাড়া রিলিজ স্পষ্ট বার্তাসহ **ইচ্ছাকৃতভাবে ব্যর্থ হয়**।
+2. `packaging/arch/local/PKGBUILD` এবং `packaging/arch/remote/PKGBUILD`-এ ভার্সন ও মেটাডেটা মেলান। প্রথম প্রকৃত রিলিজ `0.1.0`।
+3. ট্যাগ করুন এবং পুশ করুন:
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
 
-কাজের প্রবাহটি বিদ্যমান `v*` ট্যাগকে
-ইনপুট হিসাবে ব্যবহার করে ম্যানুয়ালি শুরু করাও যায়, যা একটি নিয়ন্ত্রিত পুনর্নির্মাণের জন্য উপকারী।
+   শাখা `main`-এ বিদ্যমান `v*` ট্যাগকে `tag` ইনপুট হিসেবে দিয়ে ওয়ার্কফ্লো ম্যানুয়ালি শুরুও করা যায়, যা নিয়ন্ত্রিত পুনর্নির্মাণের জন্য কাজে আসে। প্রকাশিত ফাইল অপরিবর্তনীয়, তাই ভিন্ন বিষয়বস্তু সহ পুনর্নির্মাণে বড় `pkgrel` লাগে। ব্যর্থ প্রকাশ পুনরায় চেষ্টা করতে শুধু ব্যর্থ `publish` জবটি আবার চালান।
 
-## সংস্করণ করা
+## ভার্সনিং
 
-- SemVer  `tag` `pkgver`, রিলিজ সংখ্যা `pkgrel`।
+- `pkgver`-এ SemVer, `pkgrel`-এ রিলিজ সংখ্যা।
 
 ## ডেভেলপার ট্রাবলশুটিং
 
-**'Retrieving sources' এ রিলিজ ব্যর্থ হয়েছে।** খালি `url`, অনুপস্থিত `v*` ট্যাগ, বা এমন একটি
-আর্কাইভ URL ফর্ম্যাট যা হোস্টের সাথে মেলে না (GitHub বনাম GitLab টারবোল
-লেআউট)। ওয়ার্কফ্লো ট্যাগ প্যাটার্নটি যাচাই করে এবং খালি
-`url`.
+**'Retrieving sources'-এ রিলিজ ব্যর্থ।** `url` খালি, `v*` ট্যাগ নেই, অথবা আর্কাইভ URL-এর ফরম্যাট হোস্টের সাথে মেলে না (GitHub ও GitLab tarball-এর কাঠামো আলাদা)। ওয়ার্কফ্লো ট্যাগ প্যাটার্ন যাচাই করে এবং `url` খালি থাকলে আগেভাগেই ব্যর্থ হয়।
 
-তে আগে ব্যর্থ হয় **`updpkgsums` সোর্স খুঁজে পাওয়া যায়নি।** ট্যাগটি অবশ্যই থাকা এবং পুশ করা থাকতে হবে আগে
-রিলিজ জব চলে; শুধুমাত্র লোকাল হিসেবে থাকা একটি ট্যাগ দিয়ে ডিসপ্যাচ করা এখানে ব্যর্থ হয়।
+**`updpkgsums` সোর্স খুঁজে পায় না।** রিলিজ জব চলার আগে ট্যাগ থাকতে হবে এবং পুশ হতে হবে; শুধু লোকালে থাকা ট্যাগ দিয়ে dispatch করলে এখানে ব্যর্থ হয়।
 
-**`make validate` রিপোর্ট করে 'রিমোট এবং লোকাল PKGBUILD মেটাডেটা সিঙ্কে নেই'।**
-এক PKGBUILD থেকে অন্যটিতে মেটাডেটা ফিল্ডগুলি (`source=` নয়) কপি করুন।
+**`make validate` জানায় "remote and local PKGBUILD metadata is out of sync"।** মেটাডেটা ফিল্ড (`source=` ছাড়া) এক PKGBUILD থেকে অন্যটিতে কপি করুন।
 
-**একটি নতুন টার্মে বানান পরীক্ষা ব্যর্থ হয়।** এটিকে
-`.cspell/custom-dictionary-workspace.txt` (`argvus` অভিধান, `addWords:
-true`), not to `ignorePaths`।
+**নতুন শব্দে বানান পরীক্ষা ব্যর্থ।** `.cspell/custom-dictionary-workspace.txt` (`argvus` ডিকশনারি, `addWords: true`)-এ যোগ করুন, `ignorePaths`-এ নয়।
 
-**`sudo` `make install` এর ভিতরে অনুরোধ করা হয়েছে, বা `libfakeroot.so … LD_PRELOAD`
-ত্রুটি।** একটি `package()` যা ব্যবহার না করে
- `make install` `install -Dm*`। উভয় PKGBUILDs `arch_package_splash_payload` কল করে, যা
-করে না; নিশ্চিত করুন যে কেউ `make` কল পুনঃপ্রবর্তন করেনি।
+**`make install`-এর ভিতরে `sudo` চাওয়া হয়, বা `libfakeroot.so … LD_PRELOAD` ত্রুটি।** `package()` `install -Dm*` ব্যবহার না করে `make install` চালাচ্ছে। উভয় PKGBUILD `arch_package_splash_payload` কল করে, যা `make` কল করে না; নিশ্চিত করুন কেউ `make` কল পুনরায় যোগ করেনি।
 
-**`makepkg` চালাতে অস্বীকার করে।** এটি root হিসেবে চালানো যাবে না। বিল্ডটি একটি সাধারণ
-ব্যবহারকারী হিসেবে চালান, বা `sudo -u <user> make build`।
+**`makepkg` চলতে অস্বীকার করে।** এটি root হিসেবে চালানো যাবে না। সাধারণ ব্যবহারকারী হিসেবে বিল্ড চালান, বা `sudo -u <user> make build`।
 
-**প্যাকেজটি ইনস্টল হয় তবে স্প্ল্যাশ অপরিবর্তিত থাকে।** initramfs পুনর্নির্মাণ করা হয়নি।
-স্থানীয় পরীক্ষার জন্য, রিবুট করার পরিবর্তে `sudo plymouth --show-splash` কল করুন, অথবা
-`sudo mkinitcpio -P` / `sudo dracut --regenerate-all` দিয়ে পুনর্নির্মাণ করুন।
+**প্যাকেজ ইনস্টল হয় কিন্তু স্প্ল্যাশ বদলায় না।** initramfs পুনর্নির্মাণ হয়নি। লোকাল পরীক্ষার জন্য রিবুটের পরিবর্তে `sudo plymouth --show-splash` চালান, অথবা `sudo mkinitcpio -P` / `sudo dracut --regenerate-all` দিয়ে পুনর্নির্মাণ করুন।

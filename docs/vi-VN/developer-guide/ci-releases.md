@@ -1,6 +1,6 @@
 ---
 title: CI và các bản phát hành
-description: Xác thực, tích hợp liên tục, ký và quy trình phát hành.
+description: Xác thực, tích hợp liên tục, checksum và quy trình phát hành và xuất bản.
 ---
 
 # CI và các bản phát hành
@@ -17,159 +17,90 @@ các quy tắc phiên bản.
 
 - yêu cầu `bash`, `makepkg`, `shellcheck`;
 - `shellcheck` + `bash -n` trên `tools/sh/*.sh` và `packaging/arch/common/*.sh`;
-- lấy nguồn cả PKGBUILD và so sánh siêu dữ liệu đã trích xuất — từ xa và cục bộ phải
-  trận đấu;
-- `makepkg -p PKGBUILD --printsrcinfo` bên trong `ci/` và `local/` (phân tích tệp
-theo cách makepkg làm);
-- `git diff --check` (dấu cách/dấu xung đột).
+- đọc cả hai PKGBUILD và so sánh siêu dữ liệu đã trích xuất — bản từ xa và bản cục bộ phải khớp nhau;
+- `makepkg -p PKGBUILD --printsrcinfo` bên trong `ci/` và `local/` (phân tích tệp theo cách makepkg làm);
+- `git diff --check` (khoảng trắng và dấu xung đột).
 
 ## Tích hợp liên tục
 
-`.github/workflows/ci.yml` (push/PR đến `main`, `archlinux:latest` container):
+`.github/workflows/ci.yml` (push/PR tới `main`, container `archlinux:latest`):
 
 1. cài đặt `base-devel git namcap pacman-contrib shellcheck sudo`;
 2. `make validate`;
-3. xây dựng như một người dùng **không có quyền đặc biệt** `builder`
-(`sudo -u builder env HOME=/home/builder make build`) — makepkg từ chối chạy
-dưới quyền root, và không gian làm việc đã được `chown` chuẩn bị trước;
+3. xây dựng bằng người dùng **không có đặc quyền** `builder`
+   (`sudo -u builder env HOME=/home/builder make build`). makepkg từ chối chạy dưới quyền root, nên workspace được `chown` trước;
 4. một công việc `spellcheck` riêng chạy `cspell-action@v6` với `cspell.json`.
 
-`namcap` chạy bên trong `pkgbuild_local.sh` khi cài đặt, vì vậy các bản dựng cục bộ hiển thị
-cùng lint như CI. Cấu hình kiểm tra chính tả là `cspell.json` với từ điển
-trong workspace ở `.cspell/custom-dictionary-workspace.txt` — các thuật ngữ kỹ thuật mới
-(cờ shell, tên công cụ) thuộc về từ điển đó, nếu không CI sẽ thất bại.
+`namcap` chạy bên trong `pkgbuild_local.sh` khi đã cài đặt, nên các bản dựng cục bộ hiển thị cùng kết quả lint như CI. Cấu hình kiểm tra chính tả là `cspell.json`, với từ điển của workspace nằm ở `.cspell/custom-dictionary-workspace.txt`. Các thuật ngữ kỹ thuật mới (cờ shell, tên công cụ) phải được thêm vào từ điển đó, nếu không CI sẽ thất bại.
 
-## pipeline phát hành
+## Pipeline phát hành
 
-`.github/workflows/release.yml` — kích hoạt: đẩy một thẻ `v*`, hoặc
-`workflow_dispatch` với một thẻ hiện có (xây dựng lại có kiểm soát). Nhóm đồng thời
-`release-<ref>`, không hủy bỏ.
+`.github/workflows/release.yml` — kích hoạt: đẩy thẻ `v*`, hoặc `workflow_dispatch` với một thẻ đã có (xây dựng lại có kiểm soát; chạy từ nhánh `main`). Nhóm đồng thời `release-<ref>`, không hủy. Pull request không chạy quy trình này.
 
-Các bước:
+Công việc `package`:
 
-1. **Kiểm tra** thẻ (dispatch sử dụng `inputs.tag`).
-2. **Bước phiên bản**: xác thực thẻ với
-`^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`, thất bại nếu `url` trống trong
-`packaging/arch/remote/PKGBUILD`, sau đó ghi lại `pkgver` từ thẻ.
-3. **Xác thực**: `make validate`.
-4. **Xây dựng** như không đặc quyền `builder`: `updpkgsums` (giải quyết và xác thực
-thực `sha256sums`) sau đó
-`makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`.
-Xác định `.pkg.tar.zst` và thất bại nếu không tồn tại.
-5. **namcap** trên gói.
-6. **Chữ ký**: nhập `GPG_PRIVATE_KEY` vào một `GNUPGHOME` dùng tạm (`mktemp -d`,
-chế độ 700), xác minh rằng khóa bí mật nhập khẩu khớp với `GPG_KEY_ID` (ID ngắn hoặc dấu vân tay
-), và tạo một `.sig` tách rời với
-`--pinentry-mode loopback --passphrase-fd 0`.
-7. **Xác minh chữ ký** trong một `GNUPGHOME` mới — việc phát hành sẽ thất bại nếu chữ ký
-không xác minh được.
-8. **Tải lên hiện vật** (`upload-artifact@v4`, `retention-days: 1`, gói +
-chữ ký, `if-no-files-found: error`).
-9. **Xuất bản**: kiểm tra `argvus/packages` với `PACKAGES_REPO_TOKEN`, sao chép gói
-và `.sig` vào `public/arch/x86_64`, chạy
-`repo-add -R argvus.db.tar.gz <pkg>`, ký `argvus.db.tar.gz`,
-`argvus.files.tar.gz`, `argvus.db` và `argvus.files`, sau đó commit dưới tên
-`github-actions[bot]` và push. Một diff không có thay đổi trả về 0 mà không commit.
-10. **GitHub release**: `softprops/action-gh-release@v2` với các ghi chú được tạo
-và package + chữ ký như các tài sản.
+1. **Checkout** thẻ (dispatch dùng `inputs.tag`).
+2. **Bước phiên bản**: xác thực thẻ với `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`, thất bại nếu `url` trống trong `packaging/arch/remote/PKGBUILD`, từ chối phiên bản `0.0.0` (phiên bản phát triển), sau đó ghi lại `pkgver` từ thẻ.
+3. **Cài đặt phụ thuộc xây dựng**: các `makedepends`/`checkdepends` không thuộc ARGVUS được cài bằng pacman (các gói `argvus*` bị bỏ qua, vì bản dựng dùng `--nodeps`).
+4. **Xác thực**: `make validate`.
+5. **Xây dựng** bằng `builder` không có đặc quyền: `updpkgsums` (phân giải và xác thực `sha256sums` thực), sau đó `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. Tìm `.pkg.tar.zst` và thất bại nếu không có.
+6. **namcap** trên gói.
+7. **Checksum**: ghi `SHA256SUMS` cạnh gói.
+8. **Tải lên hiện vật** (`upload-artifact@v7`, `retention-days: 7`, gói + `SHA256SUMS`, `if-no-files-found: error`).
+9. **Bản phát hành GitHub**: `softprops/action-gh-release@v3` với ghi chú được tạo tự động và gói + `SHA256SUMS` làm tài sản.
 
-## Checksums, ký và secrets
+Công việc `publish` (sau `package`):
 
-- Không có `SKIP`: `sha256sums` luôn là một bản tóm tắt thực, được tính toán khi xây dựng
-thời gian (địa phương) hoặc thông qua `updpkgsums` (phát hành CI).
+10. **Yêu cầu xuất bản**: gửi một repository dispatch `publish-package` tới `orbitbits/packaging` (`package_type=arch`, kho nguồn, ID lần chạy và tên hiện vật), xác thực bằng secret `ORBITBITS_PACKAGING_TOKEN`. Gói không được ký hay tải lên ở đây: `orbitbits/packaging` xác thực, ký bằng khóa OrbitBits và xuất bản vào kho pacman `orbitbits`.
+
+## Checksum và secrets
+
+- Không có `SKIP`: `sha256sums` luôn là một bản tóm tắt thực, được tính khi xây dựng (cục bộ) hoặc qua `updpkgsums` (CI phát hành).
 - Giữ `sha256sums=()` **trống** trong kho lưu trữ.
-- Các bản phát hành được ký GPG (gói `.sig`, `argvus.db.tar.gz`,
+- Các bản phát hành của kho này không được ký. Mỗi bản phát hành GitHub đều có `SHA256SUMS`; các gói trong kho pacman OrbitBits được `orbitbits/packaging` ký.
 
-,
+Trong **Settings → Secrets and variables → Actions** của kho lưu trữ (hoặc dưới dạng secret của tổ chức được chia sẻ với các kho xuất bản):
 
-, `argvus.files.tar.gz` GPG_PASSPHRASE  argvus.files  `argvus.db` ).
--
-
- must be non-empty; the workflow rejects an empty passphrase.
-
-Chuẩn bị chìa khóa:
-
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
-
-Trong **Cài đặt → Bí mật và biến → Actions** của kho lưu trữ:
-
-| Bí mật | Giá trị |
+| Secret | Giá trị |
 | --- | --- |
-|  `argvus.files`  `GPG_PASSPHRASE` `GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys KEY_ID` output |
-| `GPG_KEY_ID` | ID khóa hoặc dấu vân tay dự kiến ​​|
-| `GPG_PASSPHRASE` | cụm mật khẩu không trống của khóa ký |
-| `PACKAGES_REPO_TOKEN` | PAT với `contents:write` trên `argvus/packages` |
+| `ORBITBITS_PACKAGING_TOKEN` | token chi tiết giới hạn ở `orbitbits/packaging`, với Contents: read and write |
+
+Không cần khóa GPG. Công việc `publish` sẽ thất bại nếu secret chưa được đặt.
 
 ## Xuất bản một bản phát hành
 
 Trước khi gắn thẻ:
 
-1. Fill in
-
- in
-
- with the real repository:
-   - GitHub:
-
- (the source
-     uses
-
-);
-   - GitLab: adjust
-
- to
-
-;
-   - without
-
-, the release **fails on purpose** with a clear message.
-2. Sync versions/metadata in
-
- and
- packaging/arch/local/PKGBUILD  `url`  https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz  source=  ${url}/archive/refs/tags/v${pkgver}.tar.gz  url="https://github.com/argvus/argvus-boot-splash"  `packaging/arch/remote/PKGBUILD`   `url="https://github.com/argvus/argvus-boot-splash"`  `${url}/archive/refs/tags/v${pkgver}.tar.gz`  `source=`  `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz` `url`  `packaging/arch/local/PKGBUILD` `packaging/arch/remote/PKGBUILD`.
-3. Gắn thẻ và đẩy:
+1. Điền `url` trong `packaging/arch/remote/PKGBUILD` bằng kho lưu trữ thực:
+   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (nguồn dùng `${url}/archive/refs/tags/v${pkgver}.tar.gz`);
+   - GitLab: chỉnh `source=` thành `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`;
+   - không có `url`, bản phát hành **cố ý thất bại** với một thông báo rõ ràng.
+2. Đồng bộ phiên bản và siêu dữ liệu trong `packaging/arch/local/PKGBUILD` và `packaging/arch/remote/PKGBUILD`. Bản phát hành thực đầu tiên là `0.1.0`.
+3. Gắn thẻ và đẩy lên:
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
 
-Quy trình làm việc cũng có thể được bắt đầu thủ công với một thẻ `v*` hiện có như là của nó
-   Đầu vào `tag`, điều này hữu ích cho việc xây dựng lại có kiểm soát.
+   Quy trình cũng có thể được bắt đầu thủ công trên nhánh `main` với một thẻ `v*` đã có làm đầu vào `tag`, hữu ích cho việc xây dựng lại có kiểm soát. Các tệp đã xuất bản là bất biến, nên bản dựng lại với nội dung khác cần `pkgrel` cao hơn. Để thử lại một lần xuất bản thất bại, chỉ chạy lại công việc `publish` bị lỗi.
 
 ## Phiên bản
 
 - SemVer trong `pkgver`, số lần phát hành trong `pkgrel`.
 
-## Gỡ rối cho nhà phát triển
+## Gỡ lỗi cho nhà phát triển
 
-**Phát hành thất bại tại “Lấy nguồn”.** `url` trống, thiếu thẻ `v*`, hoặc định dạng URL kho lưu trữ
-không khớp với máy chủ (GitHub vs cấu trúc tarball
-của GitLab). Quy trình làm việc xác thực mẫu thẻ và thất bại sớm một
-`url`.
+**Phát hành thất bại ở bước “Retrieving sources”.** `url` trống, thiếu thẻ `v*`, hoặc định dạng URL lưu trữ không khớp với máy chủ (cấu trúc tarball của GitHub so với GitLab). Quy trình xác thực mẫu thẻ và thất bại sớm khi `url` trống.
 
-**`updpkgsums` không thể tìm thấy nguồn.** Thẻ phải tồn tại và được đẩy lên trước
-công việc phát hành chạy; việc phân phối với một thẻ chỉ tồn tại cục bộ sẽ thất bại ở đây.
+**`updpkgsums` không tìm được nguồn.** Thẻ phải tồn tại và đã được đẩy lên trước khi công việc phát hành chạy; kích hoạt dispatch với một thẻ chỉ có ở máy cục bộ sẽ thất bại tại đây.
 
-**`make validate` báo "metadata PKGBUILD từ xa và cục bộ không đồng bộ".**
-Sao chép các trường metadata (không phải `source=`) từ một PKGBUILD sang PKGBUILD khác.
+**`make validate` báo "siêu dữ liệu PKGBUILD từ xa và cục bộ không đồng bộ".** Sao chép các trường siêu dữ liệu (không phải `source=`) từ PKGBUILD này sang PKGBUILD kia.
 
-**Kiểm tra chính tả thất bại với một thuật ngữ mới.** Thêm nó vào
-`.cspell/custom-dictionary-workspace.txt` (từ điển `argvus`, `addWords:
-true`), not to `ignorePaths`.
+**Kiểm tra chính tả thất bại với một thuật ngữ mới.** Thêm nó vào `.cspell/custom-dictionary-workspace.txt` (từ điển `argvus`, `addWords: true`), không thêm vào `ignorePaths`.
 
-**`sudo` được yêu cầu bên trong `make install`, hoặc `libfakeroot.so … LD_PRELOAD`
-lỗi.** Một `package()` mà gọi ra `make install` thay vì sử dụng
-`install -Dm*`. Cả hai PKGBUILDs đều gọi `arch_package_splash_payload`, mà
-không gọi; đảm bảo không ai tái đưa vào một cuộc gọi `make`.
+**`sudo` được yêu cầu bên trong `make install`, hoặc lỗi `libfakeroot.so … LD_PRELOAD`.** Một `package()` gọi `make install` thay vì dùng `install -Dm*`. Cả hai PKGBUILD đều gọi `arch_package_splash_payload`, hàm này không gọi `make`; hãy đảm bảo không ai đưa lại lệnh gọi `make`.
 
-**`makepkg` từ chối chạy.** Nó không được chạy dưới quyền root. Chạy bản build như một người dùng
-bình thường, hoặc `sudo -u <user> make build`.
+**`makepkg` từ chối chạy.** Không được chạy dưới quyền root. Hãy chạy bản dựng bằng người dùng thường, hoặc `sudo -u <user> make build`.
 
-**Gói cài đặt nhưng màn hình khởi động vẫn không thay đổi.** Initramfs chưa được xây dựng lại.
-Để kiểm tra tại chỗ, hãy gọi `sudo plymouth --show-splash` thay vì khởi động lại, hoặc
-xây dựng lại với  `sudo mkinitcpio -P` `sudo dracut --regenerate-all` / sudo dracut --regenerate-all.
+**Gói được cài nhưng màn hình khởi động không đổi.** initramfs chưa được xây dựng lại. Để kiểm tra cục bộ, gọi `sudo plymouth --show-splash` thay vì khởi động lại, hoặc xây dựng lại bằng `sudo mkinitcpio -P` / `sudo dracut --regenerate-all`.

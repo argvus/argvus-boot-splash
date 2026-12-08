@@ -1,6 +1,6 @@
 ---
 title: CIとリリース
-description: 検証、継続的インテグレーション、署名、リリースワークフロー。
+description: 検証、継続的インテグレーション、チェックサム、リリースおよび公開ワークフロー。
 ---
 # CI とリリース
 
@@ -13,107 +13,91 @@ description: 検証、継続的インテグレーション、署名、リリー�
 `tools/sh/validate.sh` が必須ゲートです:
 
 - `bash`、`makepkg`、`shellcheck` が必要;
-- `shellcheck` + `bash -n` が `tools/sh/*.sh` および `packaging/arch/common/*.sh` 上で;
-- 両方の PKGBUILDs のソースを取得し、抽出されたメタデータを比較 — リモートとローカルが一致する必要があります;
-- `makepkg -p PKGBUILD --printsrcinfo` を `ci/` および `local/` 内で実行（makepkg が行う方法でファイルを解析）;
-- `git diff --check` (空白/コンフリクトマーカー).
+- `tools/sh/*.sh` および `packaging/arch/common/*.sh` に対する `shellcheck` + `bash -n`;
+- 両方の PKGBUILD を読み込み、抽出したメタデータを比較します。リモートとローカルが一致している必要があります;
+- `ci/` および `local/` 内で `makepkg -p PKGBUILD --printsrcinfo` を実行します（makepkg と同じ方法でファイルを解析）;
+- `git diff --check`（空白とコンフリクトマーカー）。
 
 ## 継続的インテグレーション
 
-`.github/workflows/ci.yml`（`main`、`archlinux:latest` コンテナへの push/PR）:
+`.github/workflows/ci.yml`（`main` への push/PR、`archlinux:latest` コンテナ）:
 
-1. `base-devel git namcap pacman-contrib shellcheck sudo`をインストールします;
+1. `base-devel git namcap pacman-contrib shellcheck sudo` をインストールします;
 2. `make validate`;
-3. **権限のない**`builder`ユーザーとしてビルドします
-   (`sudo -u builder env HOME=/home/builder make build`) — makepkgはrootでは実行できず、作業スペースは最初に`chown`されます;
-4. 別の`spellcheck`ジョブがcspell.jsonとともに`cspell-action@v6`を実行します。
+3. **非特権の** `builder` ユーザーとしてビルドします
+   (`sudo -u builder env HOME=/home/builder make build`)。makepkg は root での実行を拒否するため、ワークスペースは先に `chown` されます;
+4. 別の `spellcheck` ジョブが `cspell.json` を使って `cspell-action@v6` を実行します。
 
- `cspell.json` `namcap`はインストール時に`pkgbuild_local.sh`内で実行されるため、ローカルビルドでもCIと同じlintが表れます。スペルチェックの設定は`cspell.json`で、作業スペース辞書は`.cspell/custom-dictionary-workspace.txt`にあります — 新しい技術用語（シェルフラグ、ツール名）はその辞書に含める必要があり、そうでない場合はCIが失敗します。
+`namcap` はインストールされている場合 `pkgbuild_local.sh` 内で実行されるため、ローカルビルドでも CI と同じ lint 結果が得られます。スペルチェックの設定は `cspell.json` で、ワークスペース辞書は `.cspell/custom-dictionary-workspace.txt` にあります。新しい技術用語（シェルのフラグ、ツール名）はこの辞書に追加してください。追加しないと CI が失敗します。
 
 ## リリースパイプライン
 
-`.github/workflows/release.yml` — トリガー: `v*`タグのプッシュ、または
-t`workflow_dispatch`既存のタグ付き（制御された再ビルド）。同時実行グループ`release-<ref>`、キャンセルなし。
+`.github/workflows/release.yml` — トリガー: `v*` タグの push、または既存のタグを指定した `workflow_dispatch`（管理された再ビルド。ブランチ `main` から開始します）。同時実行グループ `release-<ref>`、キャンセルなし。プルリクエストでは実行されません。
 
-手順:
+ジョブ `package`:
 
-1. **タグのチェックアウト**（dispatchは`inputs.tag`を使用します）。
-2. **バージョンステップ**: タグを `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$` に対して検証し、packaging/arch/remote/PKGBUILD 内の `url` が空の場合は失敗し、その後タグから  `packaging/arch/remote/PKGBUILD` `pkgver` を書き換えます。
-3. **検証**: `make validate`。
-4. 権限のない `builder` として **ビルド**: `updpkgsums`（実際の `sha256sums` を解決して検証）その後 `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`。
-   `.pkg.tar.zst` を探し、存在しない場合は失敗します。
-5. パッケージに対して **namcap** を実行。
-6. **署名**: `GPG_PRIVATE_KEY` を使い捨ての `GNUPGHOME` にインポート（`mktemp -d`、モード 700）、インポートされた秘密鍵が `GPG_KEY_ID`（短いIDまたはフィンガープリント）と一致することを検証し、--pinentry-mode loopback --passphrase-fd 0 で切り離された `.sig` を作成。
-7. 新しい  `--pinentry-mode loopback --passphrase-fd 0` `GNUPGHOME` 内で署名を **検証** — 署名が検証されなければリリースは失敗します。
-8. アーティファクトを **アップロード**（`upload-artifact@v4`、`retention-days: 1`、パッケージ +
-   署名、`if-no-files-found: error`。
-9. **公開**: `argvus/packages`を`PACKAGES_REPO_TOKEN`と確認し、パッケージと`.sig`を`public/arch/x86_64`にコピーし、`repo-add -R argvus.db.tar.gz <pkg>`を実行し、`argvus.db.tar.gz`、`argvus.files.tar.gz`、`argvus.db`および`argvus.files`に署名してから、`github-actions[bot]`としてコミットし、プッシュします。変更のない差分はコミットせずに0で終了します。
-10. **GitHubリリース**: 生成されたノートおよびパッケージ + 署名をアセットとして`softprops/action-gh-release@v2`に。
+1. タグを **チェックアウト**します（dispatch では `inputs.tag` を使用）。
+2. **バージョンステップ**: タグを `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$` に照らして検証し、`packaging/arch/remote/PKGBUILD` の `url` が空であれば失敗させ、バージョン `0.0.0`（開発用バージョン）を拒否し、その後タグから `pkgver` を書き換えます。
+3. **ビルド依存関係のインストール**: ARGVUS 以外の `makedepends`/`checkdepends` を pacman でインストールします（`argvus*` パッケージは、ビルドが `--nodeps` で行われるためスキップされます）。
+4. **検証**: `make validate`。
+5. 非特権の `builder` として**ビルド**します: `updpkgsums`（実際の `sha256sums` を解決して検証）、続いて `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`。`.pkg.tar.zst` を探し、存在しなければ失敗します。
+6. パッケージに対して **namcap** を実行します。
+7. **チェックサム**: パッケージの隣に `SHA256SUMS` を書き出します。
+8. **アーティファクトのアップロード**（`upload-artifact@v7`、`retention-days: 7`、パッケージ + `SHA256SUMS`、`if-no-files-found: error`）。
+9. **GitHub リリース**: `softprops/action-gh-release@v3` で、生成されたノートとパッケージ + `SHA256SUMS` をアセットとして作成します。
 
-## チェックサム、署名、および秘密
+ジョブ `publish`（`package` の後）:
 
-- `SKIP`はありません: `sha256sums`は常に実際のダイジェストであり、ビルド時（ローカル）または`updpkgsums`（リリースCI）経由で計算されます。
-- リポジトリ内で`sha256sums=()`は**空**のままにしてください。
-- リリースはGPGで署名されます（パッケージ`.sig`、`argvus.db.tar.gz`、`argvus.files.tar.gz`、`argvus.db`、`argvus.files`）。
-- `GPG_PASSPHRASE`は空であってはならず、ワークフローは空のパスフレーズを拒否します。
+10. **公開の要求**: `publish-package` の repository dispatch を `orbitbits/packaging` に送信します（`package_type=arch`、ソースリポジトリ、実行 ID、アーティファクト名）。認証には `ORBITBITS_PACKAGING_TOKEN` シークレットを使います。ここではパッケージの署名もアップロードも行いません。`orbitbits/packaging` が検証し、OrbitBits の鍵で署名して、pacman リポジトリ `orbitbits` に公開します。
 
-キーを準備してください:
+## チェックサムとシークレット
 
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
-リポジトリの **設定 → シークレットと変数 → Actions** で:
+- `SKIP` はありません: `sha256sums` は常に実際のダイジェストであり、ビルド時（ローカル）または `updpkgsums`（リリース CI）で計算されます。
+- リポジトリ内の `sha256sums=()` は**空**のままにしてください。
+- このリポジトリのリリースは署名されません。各 GitHub リリースには `SHA256SUMS` が含まれます。OrbitBits の pacman リポジトリのパッケージは `orbitbits/packaging` が署名します。
+
+リポジトリの **Settings → Secrets and variables → Actions** で（または公開を行うリポジトリと共有する組織シークレットとして）:
 
 | シークレット | 値 |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys KEY_ID` 出力 |
-| `GPG_KEY_ID` | 予期されるキーIDまたはフィンガープリント |
-| `GPG_PASSPHRASE` | サイニングキーの空でないパスフレーズ |
-| `PACKAGES_REPO_TOKEN` | argvus/packages 上で `contents:write` を持つ PAT |
+| `ORBITBITS_PACKAGING_TOKEN` | `orbitbits/packaging` に限定した、きめ細かいトークン（Contents: read and write） |
+
+GPG 鍵は不要です。シークレットが設定されていない場合、`publish` ジョブは失敗します。
 
 ## リリースの公開
 
-タグ付けする前に:
+タグを付ける前に:
 
-1. 実際のリポジトリで`argvus/packages`に`url`を入力してください:
-   - GitHub:  `packaging/arch/remote/PKGBUILD` `url="https://github.com/argvus/argvus-boot-splash"` （ソースは`${url}/archive/refs/tags/v${pkgver}.tar.gz`を使用しています）;
-   - GitLab: `source=`を`https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`に調整してください;
-   - `url`がない場合、リリースは**意図的に失敗**し、明確なメッセージが表示されます。
-2. `packaging/arch/local/PKGBUILD`および`packaging/arch/remote/PKGBUILD`のバージョン/メタデータを同期してください。
-3. タグを付けてプッシュしてください:
+1. `packaging/arch/remote/PKGBUILD` の `url` に実際のリポジトリを設定します:
+   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"`（ソースは `${url}/archive/refs/tags/v${pkgver}.tar.gz` を使用します）;
+   - GitLab: `source=` を `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz` に調整します;
+   - `url` がない場合、リリースは明確なメッセージとともに**意図的に失敗**します。
+2. `packaging/arch/local/PKGBUILD` と `packaging/arch/remote/PKGBUILD` のバージョンとメタデータを同期します。最初の正式なリリースは `0.1.0` です。
+3. タグを作成してプッシュします:
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
-ワークフローは、既存の `v*` タグを使用して手動で開始することもできます。
-   `tag` 入力。制御された再構築に役立ちます。
+
+   既存の `v*` タグを `tag` 入力に指定し、ブランチ `main` から手動でワークフローを開始することもできます。これは管理された再ビルドに便利です。公開済みのファイルは変更できないため、内容の異なる再ビルドには、より大きな `pkgrel` が必要です。公開に失敗した場合は、失敗した `publish` ジョブだけを再実行してください。
 
 ## バージョン管理
 
-- SemVer は `pkgver`、リリース数は `pkgrel` です。
+- `pkgver` には SemVer、`pkgrel` にはリリース回数を使います。
 
-## 開発者のトラブルシューティング
+## 開発者向けトラブルシューティング
 
-**「ソースの取得」でリリースが失敗します。** 空の `url`、`v*` タグが欠落している、または
-ホストと一致しないアーカイブ URL 形式 (GitHub と GitLab tarball)
-レイアウト）。ワークフローはタグパターンを検証し、空のタグの初期段階で失敗します。
-`url`。
+**「Retrieving sources」でリリースが失敗する。** `url` が空、`v*` タグがない、またはアーカイブ URL の形式がホスト（GitHub と GitLab の tarball レイアウト）と一致しません。ワークフローはタグのパターンを検証し、`url` が空の場合は早期に失敗します。
 
-**`updpkgsums` はソースが見つかりません。** タグが存在し、前にプッシュされている必要があります。
-リリースジョブが実行されます。ここで、ローカルにのみ存在するタグを使用したディスパッチは失敗します。
+**`updpkgsums` がソースを見つけられない。** リリースジョブの実行前に、タグが存在しプッシュされている必要があります。ローカルにしか存在しないタグで dispatch すると、ここで失敗します。
 
-**`make validate` は「リモートとローカルの PKGBUILD メタデータが同期していません」と報告します。**
-メタデータ フィールド (`source=` ではない) を 1 つの PKGBUILD から別の PKGBUILD にコピーします。
+**`make validate` が「リモートとローカルの PKGBUILD メタデータが同期していません」と報告する。** メタデータのフィールド（`source=` 以外）を一方の PKGBUILD からもう一方へコピーしてください。
 
-**新しい用語のスペルチェックが失敗します。** に追加します。
-`.cspell/custom-dictionary-workspace.txt` (`argvus` 辞書、`addWords:
-true`), not to `ignorePaths`。
+**新しい用語でスペルチェックが失敗する。** `.cspell/custom-dictionary-workspace.txt`（`argvus` 辞書、`addWords: true`）に追加してください。`ignorePaths` には追加しないでください。
 
-**`sudo` が `make install` 内、または `libfakeroot.so … LD_PRELOAD` エラーで要求されました。** `package()` は install -Dm* を使用せずに `make install` を呼び出します。両方の PKGBUILD は `install -Dm*` を呼び出しますが、`arch_package_splash_payload` は呼び出しません；誰も `make` の呼び出しを再導入していないことを確認してください。
+**`make install` 内で `sudo` が要求される、または `libfakeroot.so … LD_PRELOAD` のエラーが出る。** `package()` が `install -Dm*` を使う代わりに `make install` を呼び出しています。両方の PKGBUILD は `arch_package_splash_payload` を呼び出し、これは `make` を呼び出しません。`make` の呼び出しが再導入されていないか確認してください。
 
-**`makepkg` は実行を拒否します。** ルートとして実行してはいけません。ビルドは通常のユーザーか `sudo -u <user> make build` として実行してください。
+**`makepkg` が実行を拒否する。** root として実行してはいけません。通常のユーザーとしてビルドするか、`sudo -u <user> make build` を使ってください。
 
-**パッケージはインストールされますが、スプラッシュは変更されません。** initramfs が再構築されていません。ローカルテストでは、再起動の代わりに `sudo plymouth --show-splash` を呼び出すか、`sudo mkinitcpio -P` / `sudo dracut --regenerate-all` で再構築してください。
+**パッケージはインストールされるが、スプラッシュが変わらない。** initramfs が再構築されていません。ローカルテストでは、再起動の代わりに `sudo plymouth --show-splash` を実行するか、`sudo mkinitcpio -P` / `sudo dracut --regenerate-all` で再構築してください。

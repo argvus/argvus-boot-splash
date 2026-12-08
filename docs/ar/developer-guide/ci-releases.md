@@ -1,165 +1,105 @@
 ---
 title: CI والإصدارات
-description:                             .ﺭﺍﺪﺻﻹ﻿ﺍ ﻞﻤﻋ ﺮﻴﺳﻭ ،ﻊﻴﻗﻮﺘﻟﺍ ،ﺮﻤﺘﺴﻤﻟﺍ ﻞﻣﺎﻜﺘﻟﺍ ،ﻖﻘﺤﺘﻟﺍ
+description: التحقق من الصحة، والتكامل المستمر، والمجاميع الاختبارية، وسير عمل الإصدار والنشر.
 ---
 
-#                                                      ﺕﺍﺭﺍﺪﺻﻹ﻿ﺍﻭ ﺮﻤﺘﺴﻤﻟﺍ ﻞﻣﺎﻜﺘﻟﺍ
+# CI والإصدارات
 
-                       ﻭ ﺭﺍﺪﺻﻹ﻿ﺍ ﺐﻴﺑﺎﻧﺃ ﻂﺧ ،ﺮﻤﺘﺴﻤﻟﺍ ﻞﻣﺎﻜﺘﻟﺍ ﻒﺋﺎﻇﻭ ،ﻖﻘﺤﺘﻟﺍ ﺔﺑﺍﻮﺑ
-قواعد الإصدار.
+بوابة التحقق من الصحة، ووظائف التكامل المستمر، وخط أنابيب الإصدار، وقواعد الإصدار.
 
-                                                             ﺮﻈﻧﺍ ﺎﻬﺴﻔﻧ ﺔﻣﺰﺤﻠﻟ[                                                                       ﻒﻴﻠﻐﺘﻟﺍ](/docs/argvus-boot-splash/developer-guide/packaging/)                                                               ﻉﻮﺿﻮﻤﻟﺍ ﺔﻳﺅﺮﻟ ;
-[                                                                 ﻉﻮﺿﻮﻤﻟﺍ ﺔﺳﺪﻨﻫ](/docs/argvus-boot-splash/developer-guide/theme/).
+للحزمة نفسها انظر [التغليف](/docs/argvus-boot-splash/developer-guide/packaging/)، وللسمة انظر
+[بنية السمة](/docs/argvus-boot-splash/developer-guide/theme/).
 
 ## التحقق من الصحة
 
-`tools/sh/validate.sh` ﺔﺑﻮﻠﻄﻤﻟﺍ ﺔﺑﺍﻮﺒﻟﺍ ﻮﻫ:
+`tools/sh/validate.sh` هي البوابة المطلوبة:
 
--                 ؛`bash`، `makepkg`، `shellcheck` ﺐﻠﻄﺘﻳ
+- تتطلب `bash` و`makepkg` و`shellcheck`؛
 - `shellcheck` + `bash -n` على `tools/sh/*.sh` و`packaging/arch/common/*.sh`؛
-- ﺔﻴﻠﺤﻣﻭ ﺓﺪﻴﻌﺑ ﻥﻮﻜﺗ ﻥﺃ ﺐﺠﻳ — ﺔﺟﺮﺨﺘﺴﻤﻟﺍ ﺔﻴﻔﺻﻮﻟﺍ ﺕﺎﻧﺎﻴﺒﻟﺍ ﻥﺭﺎﻘﺗﻭ PKGBUILDs ﻦﻣ ﻞﻛ ﺭ
-  مباراة؛
-- `makepkg -p PKGBUILD --printsrcinfo` ﻞﺧﺍﺩ `ci/` ﻭ `local/` (ﻞﻴﻠﺤﺘﺑ ﻡﻮﻘﻳ
-                                            ;(makepkg ﺎﻬﻠﻌﻔﻳ ﻲﺘﻟﺍ ﺔﻘﻳﺮﻄﻟﺎﺑ ﻒﻠﻣ
-- `git diff --check` (ﻉﺍﺮﺼﻟﺍ ﺕﺎﻣﻼ﻿ﻋ/ءﺎﻀﻴﺑ ﺕﺎﻓﺎﺴﻣ).
+- تقرأ كلا الملفين PKGBUILD وتقارن البيانات الوصفية المستخرجة، ويجب أن تتطابق النسخة البعيدة والمحلية؛
+- `makepkg -p PKGBUILD --printsrcinfo` داخل `ci/` و`local/` (يحلل الملف كما يفعل makepkg)؛
+- `git diff --check` (المسافات وعلامات التعارض).
 
-## ﺮﻤﺘﺴﻤﻟﺍ ﻞﻣﺎﻜﺘﻟﺍ
+## التكامل المستمر
 
- (push/PR to
+`.github/workflows/ci.yml` (دفع/طلب سحب إلى `main`، حاوية `archlinux:latest`):
 
-, `.github/workflows/ci.yml` base-devel git namcap pacman-contrib shellcheck sudo  archlinux:latest  `main`  container):
+1. تثبيت `base-devel git namcap pacman-contrib shellcheck sudo`؛
+2. `make validate`؛
+3. البناء كمستخدم **غير مميز** باسم `builder`
+   (`sudo -u builder env HOME=/home/builder make build`)، لأن makepkg يرفض العمل كجذر، ولذلك يُنفّذ `chown` لمساحة العمل أولاً؛
+4. وظيفة `spellcheck` منفصلة تشغل `cspell-action@v6` باستخدام `cspell.json`.
 
-1. install
+يعمل `namcap` داخل `pkgbuild_local.sh` عند تثبيته، لذلك تُظهر البنايات المحلية نفس تحذيرات lint التي يظهرها CI. إعدادات التدقيق الإملائي موجودة في `cspell.json`، والقاموس الخاص بمساحة العمل في `.cspell/custom-dictionary-workspace.txt`. يجب إضافة المصطلحات التقنية الجديدة (خيارات الصدفة وأسماء الأدوات) إلى هذا القاموس، وإلا سيفشل CI.
 
-;
-2.  `archlinux:latest`  `base-devel git namcap pacman-contrib shellcheck sudo` `make validate`;
-3. build as an **unprivileged**
+## خط أنابيب الإصدار
 
- user
-   (
+`.github/workflows/release.yml`: المحفزات: دفع وسم `v*`، أو `workflow_dispatch` مع وسم موجود (إعادة بناء مُتحكَّم بها؛ شغّلها من الفرع `main`). مجموعة التزامن `release-<ref>`، بدون إلغاء. لا تُشغّله طلبات السحب.
 
-) — makepkg refuses to run
-   as root, and the workspace is
+وظيفة `package`:
 
-ed first;
-4. .`builder` ﻡﺍﺪﺨﺘﺳﺎﺑ `sudo -u builder env HOME=/home/builder make build` `chown`  ﻞﻴﻐﺸﺗ ﻰﻠﻋ `spellcheck` ﺔﻠﺼﻔ
+1. **سحب** الوسم (يستخدم dispatch القيمة `inputs.tag`).
+2. **خطوة الإصدار**: تتحقق من الوسم مقابل `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`، وتفشل إذا كان `url` فارغاً في `packaging/arch/remote/PKGBUILD`، وترفض الإصدار `0.0.0` (إصدار التطوير)، ثم تعيد كتابة `pkgver` من الوسم.
+3. **تثبيت تبعيات البناء**: تُثبَّت `makedepends`/`checkdepends` غير التابعة لـ ARGVUS عبر pacman (تُتجاوز حزم `argvus*` لأن البناء يتم بـ `--nodeps`).
+4. **التحقق**: `make validate`.
+5. **البناء** كمستخدم `builder` غير مميز: `updpkgsums` (يحل `sha256sums` الفعلي ويتحقق منه)، ثم `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. يبحث عن `.pkg.tar.zst` ويفشل إذا لم يوجد.
+6. **namcap** على الحزمة.
+7. **المجاميع الاختبارية**: يكتب `SHA256SUMS` بجوار الحزمة.
+8. **رفع المُنتَج** (`upload-artifact@v7`، `retention-days: 7`، الحزمة + `SHA256SUMS`، `if-no-files-found: error`).
+9. **إصدار GitHub**: `softprops/action-gh-release@v3` مع الملاحظات المُولَّدة تلقائياً والحزمة + `SHA256SUMS` كملفات مرفقة.
 
- cspell.json  `cspell-action@v6`  `cspell.json` `namcap`                                                                  ﻞﺧﺍﺪﻟﺎﺑ ﻱﺮﺠﻳ`pkgbuild_local.sh`                                        ﺔﻴﻠﺤﻤﻟﺍ ﺕﺎﻴﻨﺒﻟﺍ ﺮﻬﻈﺗ ﺚﻴﺤﺑ ،ﺖﻴﺒﺜﺘﻟﺍ ﺪﻨﻋ
-ﻞﻤﻌﻟﺍ ﺔﺣﺎﺴﻣ ﻊﻣ `cspell.json` ﻮﻫ ﻲﺋﻼ﻿ﻣﻹ﻿ﺍ ﻖﻴﻗﺪﺘﻟﺍ ﻦﻳﻮﻜﺗ .CI ﻞﺜﻣ ﺪﻋﺍﻮﻘﻟﺍ ﻦﻣ ﻖﻘ
-                              ﺓﺪﻳﺪﺟ ﺔﻴﻨﻘﺗ ﺕﺎﺤﻠﻄﺼﻣ — `.cspell/custom-dictionary-workspace.txt` ﻲﻓ ﺱﻮﻣﺎﻗ
- .ﺮﻤﺘﺴﻤﻟﺍ ﻞﻣﺎﻜﺘﻟﺍ ﻞﺸﻔﻴﺳ ﻻ﻿ﺇﻭ ،ﺱﻮﻣﺎﻘﻟﺍ ﻚﻟﺫ ﻰﻟﺇ ﻲﻤﺘﻨﺗ (ﺕﺍﻭﺩﻷ﻿ﺍ ءﺎﻤﺳﺃ ،ﺔﻓﺪﺼﻟﺍ ﻡﻼ﻿ﻋﺃ)
+وظيفة `publish` (بعد `package`):
 
-##                                                                ﺮﺸﻨﻟﺍ ﺐﻴﺑﺎﻧﺃ ﻂﺧ
+10. **طلب النشر**: يرسل `repository_dispatch` باسم `publish-package` إلى `orbitbits/packaging` (`package_type=arch`، والمستودع المصدر، ومعرّف التشغيل، واسم المُنتَج)، ويُصادَق عليه بالسر `ORBITBITS_PACKAGING_TOKEN`. لا تُوقَّع الحزمة ولا تُرفع هنا: يتحقق `orbitbits/packaging` منها، ويوقّعها بمفتاح OrbitBits، وينشرها في مستودع pacman باسم `orbitbits`.
 
-`.github/workflows/release.yml` — ﻢﺳﻭ ﻊﻓﺩ :ﺮﻴﺜﻳ `v*`، ﻭﺃ
-`workflow_dispatch` ﻦﻣﺍﺰﺘﻟﺍ ﺔﻋﻮﻤﺠﻣ .(ﺎﻬﺑ ﻢﻜﺤﺘُﻣ ءﺎﻨﺑ ﺓﺩﺎﻋﺇ) ﺩﻮﺟﻮﻣ ﻢﺳﻭ ﻊﻣ
-`release-<ref>`، ءﺎﻐﻟﺇ ﺪﺟﻮﻳ ﻻ﻿.
+## المجاميع الاختبارية والأسرار
 
-خطوات:
+- لا يوجد `SKIP`: قيمة `sha256sums` هي دائماً ملخص فعلي، يُحسب وقت البناء (محلياً) أو عبر `updpkgsums` (CI الإصدار).
+- أبقِ `sha256sums=()` **فارغة** في المستودع.
+- إصدارات هذا المستودع غير موقّعة. يحتوي كل إصدار GitHub على `SHA256SUMS`، والحزم الموجودة في مستودع pacman الخاص بـ OrbitBits يوقّعها `orbitbits/packaging`.
 
-1.                             .(`inputs.tag` ﻡﺪﺨﺘﺴﻳ ﻊﻳﺯﻮﺘﻟﺍ) ﻢﺳﻮﻟﺍ **ﺺﺤﻓﺍ**
-2.                                     ﻞﺑﺎﻘﻣ ﺔﻣﻼ﻿ﻌﻟﺍ ﺔﺤﺻ ﻦﻣ ﻖﻘﺤﺘﻳ :**ﺭﺍﺪﺻﻹ﻿ﺍ ﺓﻮﻄﺧ**
-`^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`، ﺖﻧﺎﻛ ﺍﺫﺇ ﻞﺸﻔﻳ `url` ﻲﻓ ﺔﻏﺭﺎﻓ
-`packaging/arch/remote/PKGBUILD`، ﺔﺑﺎﺘﻛ ﺪﻴﻌﻳ ﻢﺛ `pkgver` ﻢﺳﻮﻟﺍ ﻦﻣ.
-3. **التحقق**: `make validate`.
-4. ( ﻰﻠﻋ ﻕﺩﺎﺼﻳﻭ ﻞﺤﻳ) `builder`: `updpkgsums` ﺰﻴﻤﺘﻣ ﺮ
-                                                ﻢﺛ (`sha256sums` ﻲﻘﻴﻘﺣ
-`makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`.
-                               .ﺍًﺩﻮﺟﻮﻣ ﻦﻜﻳ ﻢﻟ ﺍﺫﺇ ﻞﺸﻔﻳﻭ `.pkg.tar.zst` ﺩﺪﺤﻳ
-5.                                                         .ﺓﻮﺒﻌﻟﺍ ﻰﻠﻋ **ﺏﺎﻜﻣﺎﻧ**
-6. ,mktemp -d) ﺓﺪﺣﺍﻭ ﺓﺮﻣ ﻡﺍﺪﺨﺘﺳﻼ﻿ﻟ GNUPGHOME ﻰﻟﺇ `GPG_PRIVATE_KEY`
-ﻭﺃ ﺮﻴﺼﻘﻟﺍ ﻑﺮﻌﻤﻟﺍ)  mktemp -d  `GNUPGHOME`  `mktemp -d` `GPG_KEY_ID` ﻖﺑﺎﻄﻳ ﺩﺭﻮﺘﺴﻤﻟﺍ ﻱﺮﺴﻟﺍ ﺡﺎﺘﻔﻤﻟﺍ ﻥﺃ ﻦﻣ ﻖﻘﺤﺘﻳ ،
-                                ﻊﻣ ﺔﻠﺼﻔﻨﻣ `.sig` ﺊﺸﻨُﺗﻭ ،(ﻊﺒﺻﻹ﻿ﺍ ﺔﻤﺼﺑ
-`--pinentry-mode loopback --passphrase-fd 0`.
-7.             ﺍﺫﺇ ﺔﻴﻠﻤﻌﻟﺍ ﻞﺸﻔﺗ — ﺪﻳﺪﺠﻟﺍ `GNUPGHOME` ﻲﻓ **ﻊﻴﻗﻮﺘﻟﺍ ﻦﻣ ﻖﻘﺤﺗ**
-                                                     .ﻪﻨﻣ ﻖﻘﺤﺘﻟﺍ ﻢﺘﻳ ﻻ﻿ ﻊﻴﻗﻮﺘﻟﺍ
-8.                 + ﺔﻣﺰﺤﻟﺍ ,`upload-artifact@v4`, `retention-days: 1`) **ﺮﺛﻷ﻿ﺍ ﻞﻴﻤﺤﺗ**
-                                                  .(`if-no-files-found: error` ،ﻊﻴﻗﻮﺘﻟﺍ
-9.              ـﻟﺍ ﺦﺴﻧﺍ ،PACKAGES_REPO_TOKEN ﻊﻣ `argvus/packages` ﻦﻣ ﻖﻘﺤﺗ :**ﺮﺸﻧ**
-                       ﻞﻴﻐﺸﺗ ،`PACKAGES_REPO_TOKEN` ﻰﻟﺇ `.sig` ﻭ ﻡﺰﺣ
-    `public/arch/x86_64` `repo-add -R argvus.db.tar.gz <pkg>`، ﻊﻴﻗﻮﺗ `argvus.db.tar.gz`،
-`argvus.files.tar.gz` ﻭ `argvus.db` ﻭ `argvus.files`، ـﻛ ﻡﺍﺰﺘﻟﻻ﻿ﺍ ﻢﺛ
-`github-actions[bot]` ﻡﺍﺰﺘﻟﻻ﻿ﺍ ﻥﻭﺩ 0 ﺝﺮﺨﻳ ﺮﻴﻴﻐﺗ ﻼ﻿ﺑ ﻕﺮﻓ .ﻂﻐﺿﺍﻭ.
-10.                        ﺓﺪَّﻟﻮﻤﻟﺍ ﺕﺎﻈﺣﻼ﻿ﻤﻟﺍ ﻊﻣ GitHub**: `softprops/action-gh-release@v2` ﺭﺍﺪﺻﺇ**
-.ﻝﻮﺻﺄﻛ ﻊﻴﻗﻮﺘﻟﺍ + ﺩﺮﻄﻟﺍﻭ
+في **Settings → Secrets and variables → Actions** للمستودع (أو كسر منظمة مشترك مع المستودعات الناشرة):
 
-##                                             ﺭﺍﺮﺳﻷ﻿ﺍﻭ ﻊﻴﻗﻮﺘﻟﺍ ،ﻉﻮﻤﺠﻤﻟﺍ ﻦﻣ ﻖﻘﺤﺘﻟﺍ
-
-- ءﺎﻨﺒﻟﺍ ﺪﻨﻋ ﺔﺑﻮﺴﺤﻣ ،ﺔﻴﻘﻴﻘﺣ ﺔﺻﻼ﻿ﺧ ﺎًﻤﺋﺍﺩ `SKIP`: `sha256sums` ﺪﺟﻮﻳ
-                           .(CI ﺭﺍﺪﺻﺇ) `updpkgsums` ﺮﺒﻋ ﻭﺃ (ﻲﻠﺤﻤﻟﺍ) ﺖﻗﻮﻟﺍ
--                                  .ﻉﺩﻮﺘﺴﻤﻟﺍ ﻲﻓ **ﺎًﻏﺭﺎﻓ** `sha256sums=()` ﻙﺮﺗﺍ
--        ،`.sig`، `argvus.db.tar.gz` ﺔﻣﺰﺤﻟﺍ) GPG ﺔﻄﺳﺍﻮﺑ ﺔﻌﻗﻮﻣ ﺕﺍﺭﺍﺪﺻﻹ﻿ﺍ
-`argvus.files.tar.gz`، `argvus.db`، `argvus.files`).
--          .ﺔﻏﺭﺎﻓ ﺭﻭﺮﻣ ﺓﺭﺎﺒﻋ ﻞﻤﻌﻟﺍ ﺮﻴﺳ ﺾﻓﺮﻳ ؛ﺎًﻏﺭﺎﻓ `GPG_PASSPHRASE` ﻥﻮﻜﻳ ﻻ﻿ﺃ ﺐﺠﻳ
-
-تحضير المفتاح:
-
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
-
-                   :ﻉﺩﻮﺘﺴﻤﻟﺍ ﻲﻓ **ﺕﺍءﺍﺮﺟﻹ﻿ﺍ → ﺕﺍﺮﻴﻐﺘﻤﻟﺍﻭ ﺭﺍﺮﺳﻷ﻿ﺍ → ﺕﺍﺩﺍﺪﻋﻹ﻿ﺍ** ﻲﻓ
-
-| سر | القيمة |
+| السر | القيمة |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | إخراج `gpg --armor --export-secret-keys KEY_ID` |
-| `GPG_KEY_ID` | معرف المفتاح المتوقع أو بصمة الإصبع |
-| `GPG_PASSPHRASE` | عبارة مرور غير فارغة لمفتاح التوقيع |
-| `PACKAGES_REPO_TOKEN` | بات مع `contents:write` على `argvus/packages` |
+| `ORBITBITS_PACKAGING_TOKEN` | رمز دقيق محصور في `orbitbits/packaging`، مع Contents: read and write |
 
-## ﺭﺍﺪﺻﺇ ﺮﺸﻧ
+لا حاجة إلى مفتاح GPG. تفشل وظيفة `publish` إذا لم يكن السر مضبوطاً.
 
-قبل وضع العلامات:
+## نشر إصدار
 
-1.                  :ﻲﻘﻴﻘﺤﻟﺍ ﻉﺩﻮﺘﺴﻤﻟﺎﺑ packaging/arch/remote/PKGBUILD ﻲﻓ `url` ﻸ﻿ﻣﺍ
-   - GitHub:  `packaging/arch/remote/PKGBUILD` `url="https://github.com/argvus/argvus-boot-splash"` (ﺭﺪﺼﻤﻟﺍ
-                                                    ;(`${url}/archive/refs/tags/v${pkgver}.tar.gz` ﻡﺪﺨﺘﺴﻳ
-   - GitLab: ﻂﺒﺿ `source=` ﻰﻟﺇ
-`https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`;
-   -                 .ﺔﺤﺿﺍﻭ ﺔﻟﺎﺳﺭ ﻊﻣ **ﺪﺼﻗ ﻦﻋ** ﺭﺍﺪﺻﻹ﻿ﺍ ﻞﺸﻔﻳ ،`url` ﻥﻭﺪﺑ
-2.                        ﻭ `packaging/arch/local/PKGBUILD` ﻲﻓ ﺔﻴﻔﺻﻮﻟﺍ ﺕﺎﻧﺎﻴﺒﻟﺍ/ﺕﺍﺭﺍﺪﺻﻹ﻿ﺍ ﺔﻨﻣﺍﺰﻣ
-`packaging/arch/remote/PKGBUILD`.
-3. العلامة والدفع:
+قبل وضع الوسم:
+
+1. املأ `url` في `packaging/arch/remote/PKGBUILD` بالمستودع الحقيقي:
+   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (المصدر يستخدم `${url}/archive/refs/tags/v${pkgver}.tar.gz`)؛
+   - GitLab: عدّل `source=` إلى `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`؛
+   - بدون `url` يفشل الإصدار **عمداً** مع رسالة واضحة.
+2. وحّد الإصدارات والبيانات الوصفية في `packaging/arch/local/PKGBUILD` و`packaging/arch/remote/PKGBUILD`. أول إصدار فعلي هو `0.1.0`.
+3. أنشئ الوسم وادفعه:
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
 
-ـﻛ ﻞﻌﻔﻟﺎﺑ ﺓﺩﻮﺟﻮﻣ `v*` ﺔﻣﻼ﻿ﻋ ﻡﺍﺪﺨﺘﺳﺎﺑ ﺎًﻳﻭﺪﻳ ﻞﻤﻌﻟﺍ ﺮﻴﺳ ءﺪﺑ ﺎًﻀﻳﺃ ﻦﻜﻤﻳ
-                       .ﺎﻬﺑ ﻢﻜﺤﺘُﻣ ءﺎﻨﺑ ﺓﺩﺎﻋﻹ﻿ ﺪﻴﻔﻣ ﻮﻫﻭ ،`tag` ﻝﺎﺧﺩﺇ
+   يمكن أيضاً بدء سير العمل يدوياً من الفرع `main` مع وسم `v*` موجود في الإدخال `tag`، وهذا مفيد لإعادة بناء مُتحكَّم بها. الملفات المنشورة غير قابلة للتغيير، لذلك تحتاج إعادة البناء بمحتوى مختلف إلى `pkgrel` أعلى. لإعادة محاولة نشر فاشل، أعد تشغيل وظيفة `publish` الفاشلة فقط.
 
 ## الإصدار
 
-- SemVer ﻲﻓ `pkgver`، ﻲﻓ ﺕﺍﺭﺍﺪﺻﻹ﻿ﺍ ﺩﺪﻋﻭ `pkgrel`.
+- SemVer في `pkgver`، وعدد الإصدارات في `pkgrel`.
 
-##                                                             ﺭﻮﻄﻤﻟﺍ ءﺎﻄﺧﺃ ﻞﻴﻠﺤﺗ
+## استكشاف الأخطاء للمطورين
 
-ﻭﺃ ،ﺓﺩﻮﻘﻔﻤﻟﺍ ﺔﻣﻼ﻿ﻌﻟﺍ v* ﻭﺃ ،ﻍﺭﺎﻓ `url` **."ﺭﺩﺎﺼﻤﻟﺍ ﻉ
-      (GitLab tarball ﻞﺑﺎﻘﻣ GitHub) ﻒﻴﻀﻤﻟﺍ ﻊﻣ ﻖﺑﺎﻄﺘﻳ ﻻ﻿ ﻱﺬﻟﺍ ﻒﻴﺷﺭﻷ﻿ﺍ ﻥﺍﻮﻨﻋ ﻖﻴﺴﻨﺗ
-             ﻍﺭﺎﻓ ﺩﻮﺟﻭ ﺪﻨﻋ ﺍًﺮﻜﺒﻣ ﻞﺸﻔﻳﻭ ﺔﻣﻼ﻿ﻌﻟﺍ ﻂﻤﻧ ﻦﻣ ﻞﻤﻌﻟﺍ ﺮﻴﺳ ﻖﻘﺤﺘﻳ .(ﻂﻴﻄﺨﺘﻟﺍ
- `v*` `url`.
+**يفشل الإصدار عند "Retrieving sources".** `url` فارغ، أو وسم `v*` مفقود، أو تنسيق رابط الأرشيف لا يطابق المستضيف (بنية tarball في GitHub مقابل GitLab). يتحقق سير العمل من نمط الوسم ويفشل مبكراً إذا كان `url` فارغاً.
 
-**`updpkgsums` ﺎًﻘﺒﺴﻣ ﺎﻬﻌﻓﺩ ﻢﺘﻳ ﻥﺃﻭ ﺓﺩﻮﺟﻮﻣ ﺔﻣﻼ﻿ﻌﻟﺍ ﻥﻮﻜﺗ ﻥﺃ ﺐﺠﻳ **.ﺭﺪﺼﻤﻟﺍ ﻰﻠ
-.ﺎﻨﻫ ﻞﺸﻔﻳ ﻂﻘﻓ ﺎًﻴﻠﺤﻣ ﺓﺩﻮﺟﻮﻣ ﺔﻣﻼ﻿ﻌﺑ ﻝﺎﺳﺭﻹ﻿ﺍ ؛ﺭﺍﺪﺻﻹ﻿ﺍ ﺔﻔﻴﻇﻭ ﻞﻴﻐﺸﺗ ﻢ
+**`updpkgsums` لا يجد المصدر.** يجب أن يكون الوسم موجوداً ومدفوعاً قبل تشغيل وظيفة الإصدار؛ الإرسال بوسم موجود محلياً فقط يفشل هنا.
 
-  **."ﺔﻨﻣﺍﺰﺘﻣ ﺮﻴﻏ ﺔﻴﻠﺤﻤﻟﺍﻭ ﺓﺪﻴﻌﺒﻟﺍ PKGBUILD ﺕﺎﻧﺎﻴﺑ" :`make validate` ﺮﻳﺮﻘﺗ**
-.ﺮﺧﻵ﻿ﺍ ﻰﻟﺇ ﺪﺣﺍﻭ PKGBUILD ﻦﻣ (`source=` ﺲﻴﻟﻭ) ﺔﻴﻔﺻﻮﻟﺍ ﺕﺎﻧﺎﻴﺒﻟﺍ ﻝﻮﻘﺣ ﺦﺴﻧﺍ
+**`make validate` يبلغ "remote and local PKGBUILD metadata is out of sync".** انسخ حقول البيانات الوصفية (وليس `source=`) من أحد ملفي PKGBUILD إلى الآخر.
 
-                             ﻰﻟﺇ ﻪﻔﺿﺃ **.ﺪﻳﺪﺟ ﺢﻠﻄﺼﻣ ﻰﻠﻋ ﻲﺋﻼ﻿ﻣﻹ﻿ﺍ ﻖﻴﻗﺪﺘﻟﺍ ﺭﺬﻌﺘﻳ**
-`.cspell/custom-dictionary-workspace.txt` (ﺱﻮﻣﺎﻗ `argvus`، `addWords:
-true`), not to `ignorePaths`.
+**يفشل التدقيق الإملائي لمصطلح جديد.** أضفه إلى `.cspell/custom-dictionary-workspace.txt` (قاموس `argvus`، مع `addWords: true`)، وليس إلى `ignorePaths`.
 
-          libfakeroot.so … LD_PRELOAD ﻭﺃ ،make install ﻞﺧﺍﺩ `sudo` ﺐﻠﻃ**
-ﻡﺍﺪﺨﺘﺳﻻ﻿ﺍ ﻦﻣ ًﻻ﻿ﺪﺑ `make install` ﻲﻋﺪﺘﺴﻳ ﻱﺬﻟﺍ  `libfakeroot.so … LD_PRELOAD` `package()` ﺞﻣﺎﻧﺮﺑ **. ءﺎﻄﺧ
- `make install` `install -Dm*`. ﻼ﻿ﻛ PKGBUILDs ﻲﻋﺪﺘﺴﻳ `arch_package_splash_payload`، ـﺑ ﻡﻮﻘﻳ ﻱﺬﻟﺍ
-                    .`make` ﺔﻤﻟﺎﻜﻣ ﻝﺎﺧﺩﺇ ﺩﺎﻋﺃ ﺪﺣﺃ ﻻ﻿ ﻥﺃ ﻦﻣ ﺪﻛﺄﺗ ؛ﺲﻴﻟ
+**يُطلب `sudo` داخل `make install`، أو تظهر أخطاء `libfakeroot.so … LD_PRELOAD`.** دالة `package()` تستدعي `make install` بدلاً من `install -Dm*`. كلا الملفين PKGBUILD يستدعيان `arch_package_splash_payload`، وهي لا تستدعي `make`؛ تأكد من أن أحداً لم يعد إدخال استدعاء `make`.
 
-**`makepkg` ﻱﺩﺎﻋ ﻡﺪﺨﺘﺴﻤﻛ ءﺎﻨﺒﻟﺍ ﻞﻴﻐﺸﺘﺑ ﻢﻗ .ﻝﻭﺆﺴﻤﻛ ﻪﻠﻴﻐﺸﺗ ﻢﺘﻳ ﻻ﻿ﺃ ﺐﺠﻳ **
-                                               .`sudo -u <user> make build` ﻭﺃ ،ﻡﺪﺨﺘﺴﻤﻟﺍ
+**يرفض `makepkg` التشغيل.** لا يجوز تشغيله كجذر. نفّذ البناء كمستخدم عادي، أو باستخدام `sudo -u <user> make build`.
 
-.initramfs ءﺎﻨﺑ ﺓﺩﺎﻋﺇ ﻢﺘﻳ ﻢﻟ **.ﺔﻴﺣﺎﺘﺘﻓﻻ﻿ﺍ ﺎﻬﺘﺷﺎﺷ ﺮﻴﻐﺘﻳ ﻢﻟ ﻦﻜﻟﻭ ﺔﻣﺰﺤﻟﺍ ﺖﻴﺒﺜﺗ ﻢﺗ
-ﻭﺃ ،ﻞﻴﻐﺸﺘﻟﺍ ﺓﺩﺎﻋﺇ ﻦﻣ ﺎًﻟﺪﺑ `sudo plymouth --show-splash` ـﺑ ﻞﺼﺗﺍ ،ﻲﻠﺤﻤﻟﺍ ﺭ
-                    .`sudo mkinitcpio -P` / `sudo dracut --regenerate-all` ﻡﺍﺪﺨﺘﺳﺎﺑ ءﺎﻨﺒﻟﺍ ﺪﻋﺃ
+**تُثبَّت الحزمة لكن شاشة البداية لا تتغير.** لم تُعَد بناء initramfs. للاختبار المحلي استدعِ `sudo plymouth --show-splash` بدلاً من إعادة التشغيل، أو أعد البناء باستخدام `sudo mkinitcpio -P` / `sudo dracut --regenerate-all`.

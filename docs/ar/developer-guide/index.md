@@ -57,7 +57,7 @@ terms to
 [المساهمة.md](https://github.com/argvus/.github/blob/main/CONTRIBUTING.md).
 | [                                                                 ﻉﻮﺿﻮﻤﻟﺍ ﺔﺳﺪﻨﻫ](/docs/argvus-boot-splash/developer-guide/theme/)| ﺔﻤﺴﻟﺍ ﻞﻳﺪﻌﺗ ﺔﻴﻔﻴﻛ ،ﺔﻴﻄﻘﻨﻟﺍ UKI ﺔﻄﻳﺮﺧ ،ﻢﻴﻤﺼﺘﻟﺍ ﺯﻮﻣﺭ ،ﻂﻴﻄﺨﺘﻟﺍ ﺖﺑﺍﻮﺛ ،ﻲﺠﻣﺮﺒﻟﺍ ﺺ
 | [Packaging](/docs/argvus-boot-splash/developer-guide/packaging/) | The two PKGBUILDs, shared functions.sh, install hooks, local build pipeline, Make targets, prerequisites |
-| [CI والإصدارات](/docs/argvus-boot-splash/developer-guide/ci-releases/) | validate.sh وci.yml وrelease.yml خطوة بخطوة والمجاميع الاختبارية والتوقيع والأسرار والنشر والإصدار |
+| [CI والإصدارات](/docs/argvus-boot-splash/developer-guide/ci-releases/) | validate.sh وci.yml وrelease.yml خطوة بخطوة والمجاميع الاختبارية والأسرار والنشر والإصدار |
 | [                                                   ﺔﻓﻭﺮﻌﻤﻟﺍ ﺕﺍﺮﻐﺜﻟﺍﻭ ﺕﺎﻴﻗﺎﻔﺗﻻ﻿ﺍ](/docs/argvus-boot-splash/developer-guide/workflow/)| ﻉﺩﻮﺘﺴﻤﻟﺍ ﻖﻴﻗﺪﺗ ءﺎﻨﺛﺃ ﺎﻬﻴﻠﻋ ﺭﻮﺜﻌﻟﺍ ﻢﺗ ﻲﺘﻟﺍ ﺕﺎﻀﻗﺎﻨﺘﻟﺍﻭ ،ﻖﺋﺎﺛﻮﻟﺍ ﺔﻄﻳﺮﺧ ،ﻝﺰﻨﻤﻟﺍ
                                                                :ﻉﺩﻮﺘﺴﻤﻟﺍ ﺭﺬﺟ -[README.md](https://github.com/argvus/argvus-boot-splash/blob/main/README.md)
                                                   ﻡﺪﺨﺘﺴﻤﻠﻟ ﺔﻬﺟﻮﻤﻟﺍ ﺕﺍﺪﻨﺘﺴﻤﻟﺍ -[                                                                 ﻡﺪﺨﺘﺴﻤﻟﺍ ﻞﻴﻟﺩ](/docs/argvus-boot-splash/)

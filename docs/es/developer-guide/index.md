@@ -25,7 +25,7 @@ Si solo desea *usar* el tema, lea la [guía del usuario](/docs/argvus-boot-splas
 | --- | --- |
 | [Arquitectura del tema](/docs/argvus-boot-splash/developer-guide/theme/) | Descriptor, modelo de renderizado, inventario de recursos, recorrido del script, constantes de diseño, tokens de diseño, mapa de bits UKI, cómo modificar el tema |
 | [Empaquetado](/docs/argvus-boot-splash/developer-guide/packaging/) | Los dos PKGBUILDs, `functions.sh` compartido, ganchos de instalación, canal de construcción local, objetivos de Make, prerrequisitos |
-| [CI y versiones](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml` paso a paso, sumas de verificación, firma, secretos, publicación y versionado |
+| [CI y versiones](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml` paso a paso, sumas de verificación, secretos, publicación y versionado |
 | [Convenciones y brechas conocidas](/docs/argvus-boot-splash/developer-guide/workflow/) | Reglas internas, mapa de documentación y inconsistencias encontradas durante la auditoría del repositorio |
 
 ## Referencia rápida

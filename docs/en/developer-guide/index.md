@@ -34,7 +34,7 @@ process) see [DEVELOPMENT.md](https://github.com/argvus/argvus-boot-splash/blob/
 | --- | --- |
 | [Theme architecture](/docs/argvus-boot-splash/developer-guide/theme/) | Descriptor, rendering model, asset inventory, script walkthrough, layout constants, design tokens, UKI bitmap, how to modify the theme |
 | [Packaging](/docs/argvus-boot-splash/developer-guide/packaging/) | The two PKGBUILDs, shared `functions.sh`, install hooks, local build pipeline, Make targets, prerequisites |
-| [CI and releases](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml` step by step, checksums, signing, secrets, publishing and versioning |
+| [CI and releases](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml` step by step, checksums, secrets, publishing and versioning |
 | [Conventions and known gaps](/docs/argvus-boot-splash/developer-guide/workflow/) | House rules, documentation map, and inconsistencies found while auditing the repository |
 
 ## Quick reference

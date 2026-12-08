@@ -34,7 +34,7 @@ süreç) bkz. [DEVELOPMENT.md](https://github.com/argvus/argvus-boot-splash/blob
 | --- | --- |
 | [Tema mimarisi](/docs/argvus-boot-splash/developer-guide/theme/)| Tanımlayıcı, render modeli, varlık envanteri, betik yürütme, düzen sabitleri, tasarım simgeleri, UKI bitmap, temayı nasıl değiştirilir |
 | [Ambalaj](/docs/argvus-boot-splash/developer-guide/packaging/)| İki PKGBUILD, paylaşıldı`functions.sh`, kancaları yükleyin, yerel derleme hattı, Make hedefleri, önkoşullar |
-| [CI ve sürümler](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml`adım adım, özet değerleri, imzalama, gizli bilgiler, yayınlama ve sürümlendirme |
+| [CI ve sürümler](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml`adım adım, özet değerleri, gizli bilgiler, yayınlama ve sürümlendirme |
 | [Konvansiyonlar ve bilinen boşluklar](/docs/argvus-boot-splash/developer-guide/workflow/)| Ev kuralları, dokümantasyon haritası ve depo denetlerken bulunan uyumsuzluklar |
 
 ## Hızlı referans

@@ -1,6 +1,6 @@
 ---
 title: CI und Releases
-description: Validierung, kontinuierliche Integration, Signierung und Release-Workflow.
+description: Validierung, kontinuierliche Integration, Prüfsummen sowie der Release- und Veröffentlichungs-Workflow.
 ---
 # CI und Releases
 
@@ -16,7 +16,7 @@ Für das Paket selbst siehe [packaging](/docs/argvus-boot-splash/developer-guide
 
 - benötigt `bash`, `makepkg`, `shellcheck`;
 - `shellcheck` + `bash -n` auf `tools/sh/*.sh` und `packaging/arch/common/*.sh`;
-- bezieht sowohl PKGBUILDs und vergleicht extrahierte Metadaten – remote und lokal müssen
+- liest beide PKGBUILDs und vergleicht die extrahierten Metadaten – remote und lokal müssen
   übereinstimmen;
 - `makepkg -p PKGBUILD --printsrcinfo` innerhalb von `ci/` und `local/` (analysiert die
   Datei wie makepkg);
@@ -33,91 +33,76 @@ Für das Paket selbst siehe [packaging](/docs/argvus-boot-splash/developer-guide
    und der Arbeitsbereich wird zuerst `chown`;
 4. ein separater `spellcheck` Job führt `cspell-action@v6` mit `cspell.json` aus.
 
-`namcap` läuft innerhalb von `pkgbuild_local.sh`, wenn installiert, also zeigen lokale Builds dieselben Lint-Fehler wie CI. Die Rechtschreibprüfung ist `cspell.json` mit dem Arbeitsbereichs-Wörterbuch in `.cspell/custom-dictionary-workspace.txt` — neue technische Begriffe (Shell-Flags, Werkzeugnamen) gehören in dieses Wörterbuch, sonst schlägt CI fehl.
+`namcap` läuft innerhalb von `pkgbuild_local.sh`, wenn installiert, also zeigen lokale Builds dieselben Lint-Hinweise wie CI. Die Rechtschreibprüfung ist `cspell.json` mit dem Arbeitsbereichs-Wörterbuch in `.cspell/custom-dictionary-workspace.txt` — neue technische Begriffe (Shell-Flags, Werkzeugnamen) gehören in dieses Wörterbuch, sonst schlägt CI fehl.
 
 ## Release-Pipeline
 
-`.github/workflows/release.yml` — Auslöser: Push eines `v*` Tags oder `workflow_dispatch` mit einem bestehenden Tag (kontrollierter Neuaufbau). Gleichzeitige Gruppe `release-<ref>`, keine Stornierung.
+`.github/workflows/release.yml` — Auslöser: Push eines `v*` Tags oder `workflow_dispatch` mit einem bestehenden Tag (kontrollierter Neuaufbau; auf Branch `main` starten). Gleichzeitige Gruppe `release-<ref>`, keine Abbrechung. Pull Requests lösen ihn nicht aus.
 
-Schritte:
+Job `package`:
 
 1. **Checkout** des Tags (Dispatch verwendet `inputs.tag`).
-2. **Versionsschritt**: validiert das Tag gegen `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`, schlägt fehl, wenn `url` in `packaging/arch/remote/PKGBUILD` leer ist, dann wird `pkgver` aus dem Tag neu geschrieben.
-3. **Validieren**: `make validate`.
-4. **Erstellen** als unprivilegierter `builder`: `updpkgsums` (löst auf und validiert das echte `sha256sums`) dann `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`.
-   Findet das `.pkg.tar.zst` und schlägt fehl, wenn kein solches existiert.
-5. **namcap** auf dem Paket.
-6. **Signieren**: importiert `GPG_PRIVATE_KEY` in ein temporäres `GNUPGHOME` (`mktemp -d`, Modus 700), prüft, ob der importierte geheime Schlüssel `GPG_KEY_ID` (kurze ID oder Fingerabdruck) entspricht, und erstellt ein losgelöstes `.sig` mit `--pinentry-mode loopback --passphrase-fd 0`.
-7. **Signatur prüfen** in einem frischen `GNUPGHOME` — die Veröffentlichung schlägt fehl, wenn die Signatur nicht verifiziert werden kann.
-8. **Artefakt hochladen** (`upload-artifact@v4`, `retention-days: 1`, Paket +)
-   Unterschrift, `if-no-files-found: error`).
-9. **Veröffentlichen**: prüfe `argvus/packages` mit `PACKAGES_REPO_TOKEN`, kopiere das Paket und `.sig` in `public/arch/x86_64`, führe `repo-add -R argvus.db.tar.gz <pkg>` aus, signiere `argvus.db.tar.gz`, `argvus.files.tar.gz`, `argvus.db` und `argvus.files`, dann committe als `github-actions[bot]` und pushe. Ein Diff ohne Änderungen beendet mit 0 ohne zu committen.
-10. **GitHub-Veröffentlichung**: `softprops/action-gh-release@v2` mit generierten Notizen und dem Paket + Signatur als Assets.
+2. **Versionsschritt**: prüft das Tag gegen `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`, schlägt fehl, wenn `url` in `packaging/arch/remote/PKGBUILD` leer ist, lehnt Version `0.0.0` (Entwicklungsversion) ab und schreibt dann `pkgver` aus dem Tag neu.
+3. **Build-Abhängigkeiten installieren**: die nicht-ARGVUS-`makedepends`/`checkdepends` werden per pacman installiert (`argvus*`-Pakete werden übersprungen, da mit `--nodeps` gebaut wird).
+4. **Validieren**: `make validate`.
+5. **Erstellen** als unprivilegierter `builder`: `updpkgsums` (löst das echte `sha256sums` auf und validiert es), dann `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. Findet die `.pkg.tar.zst` und schlägt fehl, wenn keine existiert.
+6. **namcap** auf dem Paket.
+7. **Prüfsummen**: schreibt `SHA256SUMS` neben das Paket.
+8. **Artefakt hochladen** (`upload-artifact@v7`, `retention-days: 7`, Paket + `SHA256SUMS`, `if-no-files-found: error`).
+9. **GitHub-Release**: `softprops/action-gh-release@v3` mit generierten Notizen und Paket + `SHA256SUMS` als Assets.
 
-## Prüfsummen, Signierung und Geheimnisse
+Job `publish` (nach `package`):
+
+10. **Veröffentlichung anfordern**: sendet einen `publish-package`-Repository-Dispatch an `orbitbits/packaging` (`package_type=arch`, das Quell-Repository, die Run-ID und den Artefaktnamen), authentifiziert mit dem Secret `ORBITBITS_PACKAGING_TOKEN`. Das Paket wird hier weder signiert noch hochgeladen: `orbitbits/packaging` prüft es, signiert es mit dem OrbitBits-Schlüssel und veröffentlicht es im pacman-Repository `orbitbits`.
+
+## Prüfsummen und Geheimnisse
 
 - Es gibt keinen `SKIP`: `sha256sums` ist immer ein echter Digest, berechnet zur Build-Zeit (lokal) oder über `updpkgsums` (Release-CI).
 - Halte `sha256sums=()` **leer** im Repository.
-- Veröffentlichungen sind GPG-signiert (Paket `.sig`, `argvus.db.tar.gz`, `argvus.files.tar.gz`, `argvus.db`, `argvus.files`).
-- `GPG_PASSPHRASE` darf nicht leer sein; der Workflow lehnt ein leeres Passwort ab.
+- Veröffentlichungen in diesem Repository werden nicht signiert. Jedes GitHub-Release enthält `SHA256SUMS`; Pakete im OrbitBits-pacman-Repository werden von `orbitbits/packaging` signiert.
 
-Bereite den Schlüssel vor:
+In **Einstellungen → Secrets und Variablen → Actions** des Repositories (oder als Organisations-Secret, das mit den veröffentlichenden Repositories geteilt wird):
 
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
-In **Einstellungen → Geheimnisse und Variablen → Actions** des Repositories:
-
-| Geheimnis | Wert |
+| Secret | Wert |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys KEY_ID` Ausgabe |
-| `GPG_KEY_ID` | erwartete Schlüssel-ID oder Fingerabdruck |
-| `GPG_PASSPHRASE` | nicht-leere Passphrase des Signierschlüssels |
-| `PACKAGES_REPO_TOKEN` | PAT mit `contents:write` auf `argvus/packages` |
+| `ORBITBITS_PACKAGING_TOKEN` | Fine-grained Token, begrenzt auf `orbitbits/packaging`, mit Contents: read and write |
+
+Ein GPG-Schlüssel wird nicht benötigt. Der Job `publish` schlägt fehl, wenn das Secret nicht gesetzt ist.
 
 ## Veröffentlichung eines Releases
 
 Vor dem Taggen:
 
-1. Füllen Sie `url` in `packaging/arch/remote/PKGBUILD` mit dem echten Repository aus:
+1. Trage `url` in `packaging/arch/remote/PKGBUILD` mit dem echten Repository ein:
    - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (die Quelle verwendet `${url}/archive/refs/tags/v${pkgver}.tar.gz`);
-   - GitLab: Passen Sie `source=` an `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz` an;
-   - Ohne `url` **schlägt die Freigabe absichtlich fehl** mit einer klaren Meldung.
-2. Synchronisieren Sie Versionen/Metadaten in `packaging/arch/local/PKGBUILD` und `packaging/arch/remote/PKGBUILD`.
+   - GitLab: passe `source=` an `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz` an;
+   - ohne `url` **schlägt das Release absichtlich fehl** mit einer klaren Meldung.
+2. Synchronisiere Versionen/Metadaten in `packaging/arch/local/PKGBUILD` und `packaging/arch/remote/PKGBUILD`. Das erste echte Release ist `0.1.0`.
 3. Taggen und pushen:
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
-Der Workflow kann auch manuell mit einem vorhandenen `v*`-Tag gestartet werden
-   `tag`-Eingabe, die für einen kontrollierten Neuaufbau nützlich ist.
+
+   Der Workflow kann auch manuell auf Branch `main` mit einem bestehenden `v*`-Tag als `tag`-Eingabe gestartet werden, nützlich für einen kontrollierten Neuaufbau. Veröffentlichte Dateien sind unveränderlich; ein Neuaufbau mit anderem Inhalt braucht ein höheres `pkgrel`. Um eine fehlgeschlagene Veröffentlichung zu wiederholen, führe nur den fehlgeschlagenen Job `publish` erneut aus.
 
 ## Versionierung
 
-– SemVer in `pkgver`, Release-Anzahl in `pkgrel`.
+- SemVer in `pkgver`, Release-Zähler in `pkgrel`.
 
 ## Fehlerbehebung für Entwickler
 
-**Die Veröffentlichung schlägt bei „Quellen werden abgerufen“ fehl.** Leeres `url`, fehlendes `v*`-Tag oder ein
-Archiv-URL-Format, das nicht mit dem Host übereinstimmt (GitHub vs. GitLab-Tarball).
-Layout). Der Workflow validiert das Tag-Muster und schlägt bei einem leeren Tag frühzeitig fehl
-`url`.
+**Die Veröffentlichung schlägt bei „Quellen werden abgerufen“ fehl.** Leeres `url`, fehlendes `v*`-Tag oder ein Archiv-URL-Format, das nicht mit dem Host übereinstimmt (GitHub vs. GitLab-Tarball-Layout). Der Workflow prüft das Tag-Muster und bricht bei leerem `url` früh ab.
 
-**`updpkgsums` kann die Quelle nicht finden.** Das Tag muss vorhanden sein und zuvor gepusht werden
-der Release-Job wird ausgeführt; Der Versand mit einem Tag, der nur lokal existiert, schlägt hier fehl.
+**`updpkgsums` kann die Quelle nicht finden.** Das Tag muss vorhanden und gepusht sein, bevor der Release-Job läuft; ein Dispatch mit einem nur lokal existierenden Tag schlägt hier fehl.
 
-**`make validate` meldet „Remote- und lokale PKGBUILD-Metadaten sind nicht synchron“.**
-Kopieren Sie die Metadatenfelder (nicht `source=`) von einem PKGBUILD zum anderen.
+**`make validate` meldet „Remote- und lokale PKGBUILD-Metadaten sind nicht synchron“.** Kopiere die Metadatenfelder (nicht `source=`) von einem PKGBUILD in das andere.
 
-**Die Rechtschreibprüfung schlägt bei einem neuen Begriff fehl.** Fügen Sie es hinzu
-`.cspell/custom-dictionary-workspace.txt` (das `argvus`-Wörterbuch, „addWords:
-true`), not to `ignorePaths`.
+**Die Rechtschreibprüfung schlägt bei einem neuen Begriff fehl.** Füge ihn in `.cspell/custom-dictionary-workspace.txt` hinzu (das `argvus`-Wörterbuch, `addWords: true`), nicht in `ignorePaths`.
 
-**`sudo` innerhalb von `make install` oder `libfakeroot.so … LD_PRELOAD` angefordert Fehler.** Ein `package()`, das `make install` aufruft anstatt `install -Dm*` zu verwenden. Beide PKGBUILDs rufen `arch_package_splash_payload` auf, was nicht; stellen Sie sicher, dass niemand einen `make`-Aufruf wieder eingeführt hat.
+**`sudo` in `make install` angefordert, oder `libfakeroot.so … LD_PRELOAD`-Fehler.** Ein `package()`, das `make install` aufruft statt `install -Dm*` zu verwenden. Beide PKGBUILDs rufen `arch_package_splash_payload` auf, das dies nicht tut; stelle sicher, dass niemand einen `make`-Aufruf wieder eingeführt hat.
 
-**`makepkg` weigert sich zu laufen.** Es darf nicht als Root ausgeführt werden. Führen Sie den Build als normaler Benutzer aus, oder `sudo -u <user> make build`.
+**`makepkg` weigert sich zu laufen.** Es darf nicht als root laufen. Führe den Build als normaler Benutzer aus oder nutze `sudo -u <user> make build`.
 
-**Paket installiert, aber der Splash bleibt unverändert.** Das initramfs wurde nicht neu erstellt. Für lokale Tests rufen Sie `sudo plymouth --show-splash` anstatt neu zu starten, oder erstellen Sie es neu mit `sudo mkinitcpio -P` / `sudo dracut --regenerate-all`.
+**Paket installiert, aber der Splash bleibt unverändert.** Das initramfs wurde nicht neu erstellt. Für lokale Tests `sudo plymouth --show-splash` statt eines Neustarts aufrufen, oder mit `sudo mkinitcpio -P` / `sudo dracut --regenerate-all` neu erstellen.

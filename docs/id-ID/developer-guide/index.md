@@ -34,7 +34,7 @@ proses) lihat [DEVELOPMENT.md](https://github.com/argvus/argvus-boot-splash/blob
 | --- | --- |
 | [Arsitektur tema](/docs/argvus-boot-splash/developer-guide/theme/)| Deskriptor, model rendering, inventaris aset, walkthrough skrip, konstanta tata letak, token desain, bitmap UKI, cara memodifikasi tema |
 | [Kemasan](/docs/argvus-boot-splash/developer-guide/packaging/)| Dua PKGBUILD, dibagikan`functions.sh`, pasang hooks, pipeline build lokal, target Make, prasyarat |
-| [CI dan rilis](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml`langkah demi langkah, checksum, penandatanganan, rahasia, penerbitan dan versi |
+| [CI dan rilis](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, `release.yml`langkah demi langkah, checksum, rahasia, penerbitan dan versi |
 | [Konvensi dan kesenjangan yang diketahui](/docs/argvus-boot-splash/developer-guide/workflow/)| Aturan rumah, peta dokumentasi, dan ketidakkonsistenan yang ditemukan saat mengaudit repositori |
 
 ## Referensi cepat

@@ -24,7 +24,7 @@ make install    # sudo pacman -U that file
 | --- | --- |
 | [테마 아키텍처](/docs/argvus-boot-splash/developer-guide/theme/) | 디스크립터, 렌더링 모델, 자산 인벤토리, 스크립트 워크스루, 레이아웃 상수, 디자인 토큰, UKI 비트맵, 테마 수정 방법 |
 | [패키징](/docs/argvus-boot-splash/developer-guide/packaging/) | 두 개의 PKGBUILD, 공유 `functions.sh`, 설치 훅, 로컬 빌드 파이프라인, Make 타겟, 사전 요구사항 |
-| [CI 및 릴리스](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, 단계별 `release.yml`, 체크섬, 서명, 비밀, 게시 및 버전 관리 |
+| [CI 및 릴리스](/docs/argvus-boot-splash/developer-guide/ci-releases/) | `validate.sh`, `ci.yml`, 단계별 `release.yml`, 체크섬, 비밀, 게시 및 버전 관리 |
 | [규칙 및 알려진 공백](/docs/argvus-boot-splash/developer-guide/workflow/) | 내부 규칙, 문서 지도, 저장소 감사 중 발견된 불일치 |
 
 ## 빠른 참조

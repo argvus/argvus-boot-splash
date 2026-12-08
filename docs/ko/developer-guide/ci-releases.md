@@ -1,6 +1,6 @@
 ---
-title: CI와 릴리즈
-description: 검증, 지속적인 통합, 서명 및 릴리스 워크플로우.
+title: CI와 릴리스
+description: 검증, 지속적인 통합, 체크섬 및 릴리스와 게시 워크플로우.
 ---
 
 # CI 및 릴리스
@@ -14,106 +14,91 @@ description: 검증, 지속적인 통합, 서명 및 릴리스 워크플로우.
 `tools/sh/validate.sh`는 필수 게이트입니다:
 
 - `bash`, `makepkg`, `shellcheck` 필요;
-- `shellcheck` + `bash -n` on `tools/sh/*.sh` 및 `packaging/arch/common/*.sh`;
-- 두 PKGBUILDs를 소스하고 추출된 메타데이터 비교 — 원격과 로컬이 일치해야 함;
-- `makepkg -p PKGBUILD --printsrcinfo` inside `ci/` 및 `local/` (makepkg 방식으로 파일 파싱);
+- `tools/sh/*.sh` 및 `packaging/arch/common/*.sh`에 대한 `shellcheck` + `bash -n`;
+- 두 PKGBUILD를 읽고 추출한 메타데이터를 비교 — 원격과 로컬이 일치해야 함;
+- `ci/` 및 `local/` 안에서 `makepkg -p PKGBUILD --printsrcinfo` (makepkg 방식으로 파일 파싱);
 - `git diff --check` (공백/충돌 마커).
 
 ## 지속적 통합
 
-`.github/workflows/ci.yml` (`main`, `archlinux:latest` 컨테이너에 push/PR):
+`.github/workflows/ci.yml` (`main`에 대한 push/PR, `archlinux:latest` 컨테이너):
 
 1. `base-devel git namcap pacman-contrib shellcheck sudo`를 설치합니다;
 2. `make validate`;
 3. **권한 없는** `builder` 사용자로 빌드합니다
-   (`sudo -u builder env HOME=/home/builder make build`) — makepkg는 root로 실행할 수 없으며, 작업 공간은 먼저 `chown`됩니다;
-4. 별도의 `spellcheck` 작업이 cspell.json와 함께 `cspell-action@v6`를 실행합니다.
+   (`sudo -u builder env HOME=/home/builder make build`). makepkg는 root로 실행할 수 없으므로 작업 공간은 먼저 `chown` 됩니다;
+4. 별도의 `spellcheck` 작업이 `cspell.json`과 함께 `cspell-action@v6`를 실행합니다.
 
- `cspell.json` `namcap`는 설치 시 `pkgbuild_local.sh` 내에서 실행되므로, 로컬 빌드는 CI와 동일한 lint를 보여줍니다. 맞춤법 검사 구성은 `cspell.json`이며, 작업 공간 사전은 `.cspell/custom-dictionary-workspace.txt`에 있습니다 — 새로운 기술 용어(쉘 플래그, 도구 이름)는 해당 사전에 포함되어야 하며, 그렇지 않으면 CI가 실패합니다.
+`namcap`은 설치되어 있으면 `pkgbuild_local.sh` 안에서 실행되므로 로컬 빌드도 CI와 같은 lint 결과를 보여 줍니다. 맞춤법 검사 설정은 `cspell.json`이며, 작업 공간 사전은 `.cspell/custom-dictionary-workspace.txt`에 있습니다. 새 기술 용어(셸 플래그, 도구 이름)는 이 사전에 추가해야 하며, 그렇지 않으면 CI가 실패합니다.
 
 ## 배포 파이프라인
 
-`.github/workflows/release.yml` — 트리거: `v*` 태그 푸시 또는 기존 태그를 사용한 `workflow_dispatch`(제어 재빌드). 동시성 그룹 `release-<ref>`, 취소 없음.
+`.github/workflows/release.yml` — 트리거: `v*` 태그 푸시, 또는 기존 태그를 지정한 `workflow_dispatch`(제어된 재빌드; 브랜치 `main`에서 시작). 동시성 그룹 `release-<ref>`, 취소 없음. 풀 리퀘스트에서는 실행되지 않습니다.
 
-단계:
+작업 `package`:
 
-1. 태그 **체크아웃** (디스패치는 `inputs.tag` 사용).
-2. **버전 단계**: 태그를 `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`과 비교하여 검증하고, packaging/arch/remote/PKGBUILD에서 `url`가 비어 있으면 실패하며, 그 후 태그에서  `packaging/arch/remote/PKGBUILD` `pkgver`를 다시 작성합니다.
-3. **검증**: `make validate`.
-4. **비권한 `builder`로 빌드**: `updpkgsums` (실제 `sha256sums`를 확인하고 검증) 후 `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`.
-   `.pkg.tar.zst`를 찾고, 존재하지 않으면 실패합니다.
-5. 패키지에 대해 **namcap** 수행.
-6. **서명**: `GPG_PRIVATE_KEY`를 임시 `GNUPGHOME`(`mktemp -d`, 모드 700)로 가져오고, 가져온 비밀 키가 `GPG_KEY_ID`(짧은 ID 또는 지문)과 일치하는지 확인하며, --pinentry-mode loopback --passphrase-fd 0로 `.sig` 분리 서명을 생성합니다.
-7. 신선한  `--pinentry-mode loopback --passphrase-fd 0` `GNUPGHOME`에서 **서명 검증** — 서명이 검증되지 않으면 릴리스가 실패합니다.
-8. **아티팩트 업로드** (`upload-artifact@v4`, `retention-days: 1`, 패키지 +
-   서명, `if-no-files-found: error`).
-9. **배포**: `argvus/packages`를 `PACKAGES_REPO_TOKEN`와 확인하고, 패키지와 `.sig`를 `public/arch/x86_64`에 복사하고, `repo-add -R argvus.db.tar.gz <pkg>`를 실행하고, `argvus.db.tar.gz`, `argvus.files.tar.gz`, `argvus.db` 및 `argvus.files`에 서명한 후 `github-actions[bot]`으로 커밋하고 푸시합니다. 변경 사항이 없는 diff는 커밋 없이 0으로 종료됩니다.
-10. **GitHub 릴리스**: 생성된 노트와 패키지 + 서명을 자산으로 `softprops/action-gh-release@v2`에 배포합니다.
+1. 태그를 **체크아웃**합니다 (dispatch는 `inputs.tag` 사용).
+2. **버전 단계**: 태그를 `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`와 대조하여 검증하고, `packaging/arch/remote/PKGBUILD`의 `url`이 비어 있으면 실패하며, 개발용 버전 `0.0.0`을 거부한 뒤, 태그에서 `pkgver`를 다시 씁니다.
+3. **빌드 의존성 설치**: ARGVUS가 아닌 `makedepends`/`checkdepends`를 pacman으로 설치합니다 (빌드는 `--nodeps`로 수행되므로 `argvus*` 패키지는 건너뜁니다).
+4. **검증**: `make validate`.
+5. 권한 없는 `builder`로 **빌드**합니다: `updpkgsums` (실제 `sha256sums`를 해석하고 검증) 후 `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. `.pkg.tar.zst`를 찾고, 없으면 실패합니다.
+6. 패키지에 대해 **namcap**을 실행합니다.
+7. **체크섬**: 패키지 옆에 `SHA256SUMS`를 작성합니다.
+8. **아티팩트 업로드** (`upload-artifact@v7`, `retention-days: 7`, 패키지 + `SHA256SUMS`, `if-no-files-found: error`).
+9. **GitHub 릴리스**: `softprops/action-gh-release@v3`로 생성된 노트와 패키지 + `SHA256SUMS`를 자산으로 게시합니다.
 
-## 체크섬, 서명 및 비밀 정보
+작업 `publish` (`package` 이후):
 
-- `SKIP`는 없습니다: `sha256sums`는 항상 실제 다이제스트이며, 빌드 시점(로컬) 또는 `updpkgsums`(릴리스 CI)를 통해 계산됩니다.
-- 저장소에서 `sha256sums=()`를 **비워둡니다**.
-- 릴리스는 GPG 서명됨(패키지 `.sig`, `argvus.db.tar.gz`, `argvus.files.tar.gz`, `argvus.db`, `argvus.files`).
-- `GPG_PASSPHRASE`는 비어있지 않아야 합니다; 워크플로우는 비어있는 패스프레이즈를 거부합니다.
+10. **게시 요청**: `publish-package` repository dispatch를 `orbitbits/packaging`에 보냅니다 (`package_type=arch`, 소스 저장소, 실행 ID, 아티팩트 이름). 인증에는 `ORBITBITS_PACKAGING_TOKEN` 시크릿을 사용합니다. 여기서는 패키지에 서명하거나 업로드하지 않습니다. `orbitbits/packaging`이 검증하고, OrbitBits 키로 서명한 뒤 pacman 저장소 `orbitbits`에 게시합니다.
 
-키를 준비하세요:
+## 체크섬과 시크릿
 
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
-저장소의 **설정 → 시크릿 및 변수 → 액션**에서:
+- `SKIP`은 없습니다: `sha256sums`는 항상 실제 다이제스트이며, 빌드 시(로컬) 또는 `updpkgsums`(릴리스 CI)로 계산됩니다.
+- 저장소의 `sha256sums=()`는 **비워 둡니다**.
+- 이 저장소의 릴리스는 서명되지 않습니다. 각 GitHub 릴리스에는 `SHA256SUMS`가 포함되며, OrbitBits pacman 저장소의 패키지는 `orbitbits/packaging`이 서명합니다.
+
+저장소의 **설정 → Secrets and variables → Actions**에서 (또는 게시하는 저장소와 공유하는 조직 시크릿으로):
 
 | 시크릿 | 값 |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys KEY_ID` 출력 |
-| `GPG_KEY_ID` | 예상 키 ID 또는 지문 |
-| `GPG_PASSPHRASE` | 서명 키의 비어 있지 않은 암호문 |
-| `PACKAGES_REPO_TOKEN` | `contents:write`가 있는 `argvus/packages`의 PAT |
+| `ORBITBITS_PACKAGING_TOKEN` | `orbitbits/packaging`으로 제한된 세분화 토큰 (Contents: read and write) |
+
+GPG 키는 필요하지 않습니다. 시크릿이 설정되지 않으면 `publish` 작업이 실패합니다.
 
 ## 릴리스 게시
 
 태그를 지정하기 전에:
 
-1. 실제 저장소로 `url`를 `packaging/arch/remote/PKGBUILD`에 입력하세요:
+1. `packaging/arch/remote/PKGBUILD`의 `url`에 실제 저장소를 입력하십시오:
    - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (소스는 `${url}/archive/refs/tags/v${pkgver}.tar.gz` 사용);
    - GitLab: `source=`를 `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`로 조정;
-   - `url` 없이는, 릴리스가 명확한 메시지와 함께 **의도적으로 실패**합니다.
-2. `packaging/arch/local/PKGBUILD` 및 `packaging/arch/remote/PKGBUILD`의 버전/메타데이터를 동기화하십시오.
-3. 태그를 지정하고 푸시하세요:
+   - `url`이 없으면 릴리스는 명확한 메시지와 함께 **의도적으로 실패**합니다.
+2. `packaging/arch/local/PKGBUILD`와 `packaging/arch/remote/PKGBUILD`의 버전/메타데이터를 동기화하십시오. 첫 실제 릴리스는 `0.1.0`입니다.
+3. 태그를 만들고 푸시하십시오:
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
-워크플로우는 기존 `v*` 태그를 사용하여 수동으로 시작할 수도 있습니다.
-   제어된 재구축에 유용한 `tag` 입력입니다.
+
+   워크플로우는 브랜치 `main`에서 기존 `v*` 태그를 `tag` 입력으로 지정해 수동으로 시작할 수도 있습니다(제어된 재빌드에 유용). 게시된 파일은 변경할 수 없으므로, 내용이 다른 재빌드에는 더 높은 `pkgrel`이 필요합니다. 실패한 게시를 다시 시도하려면 실패한 `publish` 작업만 다시 실행하십시오.
 
 ## 버전 관리
 
-- `pkgver`의 SemVer, `pkgrel`의 릴리스 횟수.
+- `pkgver`에는 SemVer, `pkgrel`에는 릴리스 횟수.
 
 ## 개발자 문제 해결
 
-**"소스 검색 중"에서 릴리스가 실패합니다.** 비어 있는 `url`, 누락된 `v*` 태그 또는
-호스트와 일치하지 않는 아카이브 URL 형식(GitHub vs GitLab tarball)
-레이아웃). 워크플로는 태그 패턴의 유효성을 검사하고 비어 있으면 조기에 실패합니다.
-`url`.
+**"소스 가져오는 중"에서 릴리스가 실패합니다.** `url`이 비어 있거나, `v*` 태그가 없거나, 아카이브 URL 형식이 호스트(GitHub와 GitLab tarball 구조)와 맞지 않습니다. 워크플로우는 태그 패턴을 검증하고 `url`이 비어 있으면 일찍 실패합니다.
 
-**`updpkgsums`는 소스를 찾을 수 없습니다.** 태그가 존재해야 하며 이전에 푸시되어야 합니다.
-릴리스 작업이 실행됩니다. 여기서는 로컬에만 존재하는 태그를 사용한 디스패치가 실패합니다.
+**`updpkgsums`가 소스를 찾지 못합니다.** 릴리스 작업이 실행되기 전에 태그가 존재하고 푸시되어 있어야 합니다. 로컬에만 있는 태그로 dispatch하면 여기서 실패합니다.
 
-**`make validate`는 "원격 및 로컬 PKGBUILD 메타데이터가 동기화되지 않았습니다"라고 보고합니다.**
-한 PKGBUILD에서 다른 PKGBUILD로 메타데이터 필드(`source=` 아님)를 복사합니다.
+**`make validate`가 "원격과 로컬 PKGBUILD 메타데이터가 동기화되지 않았습니다"라고 보고합니다.** 메타데이터 필드(`source=` 제외)를 한쪽 PKGBUILD에서 다른 쪽으로 복사하십시오.
 
-**새 용어에 대한 맞춤법 검사가 실패합니다.** 다음에 추가하세요.
-`.cspell/custom-dictionary-workspace.txt`(`argvus` 사전, `addWords:
-true`), not to `ignorePaths`.
+**새 용어에서 맞춤법 검사가 실패합니다.** `.cspell/custom-dictionary-workspace.txt`(`argvus` 사전, `addWords: true`)에 추가하고 `ignorePaths`에는 추가하지 마십시오.
 
-**`sudo`가 `make install` 또는 `libfakeroot.so … LD_PRELOAD` 내부에서 요청됨, 오류 발생.** `package()`가 install -Dm*를 사용하지 않고 대신 `make install`로 셸을 실행함. 두 PKGBUILD 모두  `install -Dm*` `arch_package_splash_payload`를 호출하며, 이는 호출하지 않음; 아무도 `make` 호출을 다시 도입하지 않았는지 확인할 것.
+**`make install` 안에서 `sudo`가 요청되거나 `libfakeroot.so … LD_PRELOAD` 오류가 발생합니다.** `install -Dm*` 대신 `make install`을 호출하는 `package()`입니다. 두 PKGBUILD는 `arch_package_splash_payload`를 호출하며 이는 `make`를 호출하지 않습니다. 누군가 `make` 호출을 다시 넣지 않았는지 확인하십시오.
 
-**`makepkg`가 실행을 거부함.** 루트로 실행해서는 안 됨. 빌드를 일반 사용자 또는 `sudo -u <user> make build`로 실행할 것.
+**`makepkg`가 실행을 거부합니다.** root로 실행하면 안 됩니다. 일반 사용자로 빌드하거나 `sudo -u <user> make build`를 사용하십시오.
 
-**패키지가 설치되었지만 스플래시는 변경되지 않음.** initramfs가 재빌드되지 않았음. 로컬 테스트의 경우, 재부팅 대신 `sudo plymouth --show-splash`를 호출하거나, `sudo mkinitcpio -P` / `sudo dracut --regenerate-all`로 재빌드할 것.
+**패키지는 설치되었지만 스플래시가 바뀌지 않습니다.** initramfs가 다시 빌드되지 않았습니다. 로컬 테스트에서는 재부팅 대신 `sudo plymouth --show-splash`를 호출하거나 `sudo mkinitcpio -P` / `sudo dracut --regenerate-all`로 다시 빌드하십시오.

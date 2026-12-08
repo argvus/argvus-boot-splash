@@ -1,155 +1,105 @@
 ---
 title: CI اور ریلیز
-description:                                 ۔ﻮﻠﻓ ﮎﺭﻭ ﺰﯿﻠﯾﺭ ﺭﻭﺍ ،ﻂﺨﺘﺳﺩ ،ﻡﺎﻤﻀﻧﺍ ﻞﺴﻠﺴﻣ ،ﻖﯾﺪﺼﺗ
+description: توثیق، مسلسل انضمام، چیکسم، اور ریلیز و اشاعت کا ورک فلو۔
 ---
 
-#                                                              ﺯﺰﯿﻠﯾﺭ ﺭﻭﺍ ﯽﺋﺁ ﯽﺳ
+# CI اور ریلیز
 
-                          ﺭﻭﺍ ﻦﺋﻻ﻿ ﭗﺋﺎﭘ ﺰﯿﻠﯾﺭ ،ﺰﺑﺎﺟ ﮯﮐ ﻡﺎﻤﻀﻧﺍ ﻞﻘﺘﺴﻣ ،ﭧﯿﮔ ﯽﻘﯾﺪﺼﺗ
-ورژن بنانے کے قوانین
+توثیق کا گیٹ، مسلسل انضمام کے جاب، ریلیز پائپ لائن اور ورژن بنانے کے قوانین۔
 
-                                                        ﮟﯿﮭﮑﯾﺩ ﮯﯿﻟ ﮯﮐ ﺩﻮﺧ ﺞﮑﯿﭘ[                                                                       ﮓﻨﺠﯿﮑﯿﭘ](/docs/argvus-boot-splash/developer-guide/packaging/)                                                          ﮟﯿﮭﮑﯾﺩ ﮯﯿﻟ ﮯﮐ ﻢﯿﮭﺗ ;
-[                                                                ﺮﭽﮑﯿﭩﯿﮐﺭﺁ ﻢﯿﮭﺗ](/docs/argvus-boot-splash/developer-guide/theme/).
+پیکج کے لیے دیکھیں [پیکیجنگ](/docs/argvus-boot-splash/developer-guide/packaging/)؛ تھیم کے لیے دیکھیں
+[تھیم آرکیٹیکچر](/docs/argvus-boot-splash/developer-guide/theme/)۔
 
 ## توثیق
 
-`tools/sh/validate.sh` ﮯﮨ ﭧﯿﮔ ﮧﺑﻮﻠﻄﻣ:
+`tools/sh/validate.sh` لازمی گیٹ ہے:
 
-- `bash`، `makepkg`، `shellcheck` ؛ﮯﮨ ﺕﺭﻭﺮﺿ ﯽﮐ
-- `shellcheck` + `bash -n` پر `tools/sh/*.sh` اور `packaging/arch/common/*.sh`؛
-- ﮟﯿﮨ ﮯﺗﺮﮐ ﮧﻧﺯﺍﻮﻣ ﺎﮐ ﯽﻣﺎﻘﻣ ﺭﻭﺍ ﺯﺍﺭﺩ ﺭﻭﺩ — ﺎﭩﯾﮈ ﺎﭩﯿﻣ ﺎﯿﮔ ﻻ﻿ﺎﮑﻧ ﺭﻭﺍ ﮟﯿﮨ ﮯﺗﺮﮐ ﺵﻼ﻿ﺗ ﻮﮐ
-  میچ
-- `makepkg -p PKGBUILD --printsrcinfo` ﺭﺪﻧﺍ ﮯﮐ `ci/` ﺭﻭﺍ `local/` (ﮯﮨ ﺎﺗﺮﮐ ﮧﯾﺰ
-                                ؛ﮯﮨ ﺎﺗﺮﮐ makepkg ﮯﺴﯿﺟ ﮟﯿﺋﺎﻨﺑ ﮯﺳ ﮯﻘﯾﺮﻃ ﮯﺳﺍ ﻞﺋﺎﻓ
-- `git diff --check` (ﻥﺎﺸﻧ ﮯﮐ ﻉﺯﺎﻨﺗ/ﺲﯿﭙﺳﺍ ﭧﺋﺍﻭ).
+- `bash`، `makepkg`، `shellcheck` درکار ہیں؛
+- `tools/sh/*.sh` اور `packaging/arch/common/*.sh` پر `shellcheck` + `bash -n`؛
+- دونوں PKGBUILD پڑھتا ہے اور نکالے گئے میٹا ڈیٹا کا موازنہ کرتا ہے — ریموٹ اور لوکل میچ ہونے چاہئیں؛
+- `ci/` اور `local/` کے اندر `makepkg -p PKGBUILD --printsrcinfo` (فائل کو makepkg کی طرح پارس کرتا ہے)؛
+- `git diff --check` (خالی جگہ اور تنازع کے نشانات)۔
 
-##                                                                   ﻡﺎﻤﻀﻧﺍ ﻞﺴﻠﺴﻣ
+## مسلسل انضمام
 
-`.github/workflows/ci.yml` (`main`، `archlinux:latest` ﺶﭘ ﮟﯿﻣ ﺮﻨﯿﭩﻨﮐ/PR):
+`.github/workflows/ci.yml` (`main` پر push/PR، `archlinux:latest` کنٹینر):
 
-1. `base-devel git namcap pacman-contrib shellcheck sudo` ؛ﮟﯾﺮﮐ ﻝﺎﭩﺴﻧﺍ
-2. `make validate`;
-3. ﻮﮨ **ﮯﮐ ﺭﺎﯿﺘﺧﺍ ﺹﺎﺧ ﯽﺴﮐ ﺮﯿﻐﺑ** ﻮﺟ ﮟﯾﺮﮐ ﺮﯿﻤﻌﺗ ﺮﭘ ﺭﻮﻃ ﮯﮐ ﺭﺯﻮﯾ `builder` ﮯ
-   (`sudo -u builder env HOME=/home/builder make build`) — makepkg ﮯﮨ ﺎﺗﺮﮐ ﺭﺎﮑﻧﺍ ﮯﺳ ﮯﻧﻼ﻿ﭼ
-                     ؛ﮯﮨ `chown`ed ﮯﻠﮩﭘ ﺲﯿﭙﺳﺍ ﮎﺭﻭ ﺭﻭﺍ ،ﺮﭘ ﺭﻮﻃ ﮯﮐ ﭦﻭﺭ
-4. ۔ﮯﮨ ﺎﺗﻼ﻿ﭼ ﮫﺗﺎﺳ ﮯﮐ cspell.json ﻮﮐ cspell-action@v6 ﻡﺎﮐ `spellcheck`
+1. `base-devel git namcap pacman-contrib shellcheck sudo` انسٹال کریں؛
+2. `make validate`؛
+3. **غیر مراعات یافتہ** صارف `builder` کے طور پر بلڈ کریں
+   (`sudo -u builder env HOME=/home/builder make build`)۔ makepkg root کے طور پر نہیں چلتا، اس لیے ورک اسپیس پہلے `chown` ہوتا ہے؛
+4. ایک الگ `spellcheck` جاب `cspell.json` کے ساتھ `cspell-action@v6` چلاتا ہے۔
 
- cspell.json  `cspell-action@v6`  `cspell.json` `namcap` ﺮﭘ ﮯﻧﻮﮨ ﻝﺎﭩﺴﻧﺍ `pkgbuild_local.sh` ﮟﯿﮨ ﮯﺗﻮﮨ ﺮﮨﺎﻇ ﺯﮉﻠﺑ ﯽﻣﺎﻘﻣ ﮯﯿ
-ﮫﺗﺎﺳ ﮯﮐ ﺲﯿﭙﺳﺍ ﮎﺭﻭ ﮯﮨ `cspell.json` ﻦﺸﯾﺮﮕﯿﻔﻨﮐ ﮏﯿﭼ ﻞﯿﭙﺳﺍ ۔CI ﮧﮐ ﺎﺴﯿﺟ ﭧﻨﻟ ﯽﮨﻭ
-`.cspell/custom-dictionary-workspace.txt` ﺕﺎﺣﻼ﻿ﻄﺻﺍ ﯽﮑﯿﻨﮑﺗ ﮯﺌﻧ — ﯼﺮﻨﺸﮐﮈ ﮟﯿﻣ
-  ۔ﺎﮔ ﮯﺋﺎﺟ ﻮﮨ ﻡﺎﮐﺎﻧ CI ﮧﻧﺭﻭ ،ﮟﯿﺌﮨﺎﭼ ﮯﻧﻮﮨ ﮟﯿﻣ ﺖﻐﻟ ﺱﺍ (ﻡﺎﻧ ﮯﮐ ﻝﻮﭨ ،ﮮﮉﻨﮭﺟ ﮯﮐ ﻞﯿﺷ)
+جب `namcap` انسٹال ہو تو یہ `pkgbuild_local.sh` کے اندر چلتا ہے، اس لیے لوکل بلڈز بھی CI جیسی lint دکھاتے ہیں۔ اسپیل چیک کی ترتیب `cspell.json` میں ہے اور ورک اسپیس ڈکشنری `.cspell/custom-dictionary-workspace.txt` میں ہے۔ نئی تکنیکی اصطلاحات (shell flags، ٹول کے نام) اس ڈکشنری میں شامل ہونی چاہئیں، ورنہ CI ناکام ہو جائے گا۔
 
-## ﻦﺋﻻ﻿ ﭗﺋﺎﭘ ﺰﯿﻠﯾﺭ
+## ریلیز پائپ لائن
 
-`.github/workflows/release.yml` — ﻞﻣﺍﻮﻋ ﮯﻟﺍﻭ ﮯﻧﺮﮐ ﻝﺎﻌﻓ: `v*` ﺎﯾ ،ﺎﻧﺎﺑﺩ ﯽﮐ ﮓﯿﭨ
-`workflow_dispatch` ﭖﻭﺮﮔ ﺮﺼﻋ ﻢﮨ .(ﺮﯿﻤﻌﺗ ﮦﺭﺎﺑﻭﺩ ﮦﺪﺷ ﻝﻭﺮﭩﻨﮐ) ﮫﺗﺎﺳ ﮯﮐ ﮓﯿﭨ ﮦﺩﻮﺟﻮﻣ
-`release-<ref>`، ۔ﮟﯿﮩﻧ ﯽﺧﻮﺴﻨﻣ ﯽﺋﻮﮐ
+`.github/workflows/release.yml` — ٹریگر: `v*` ٹیگ کا push، یا موجودہ ٹیگ کے ساتھ `workflow_dispatch` (کنٹرولڈ ری بلڈ؛ برانچ `main` سے شروع کریں)۔ کنکرنسی گروپ `release-<ref>`، منسوخی نہیں۔ Pull requests اسے نہیں چلاتیں۔
 
-مراحل:
+جاب `package`:
 
-1.                     ۔(ﮯﮨ ﺎﺗﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ `inputs.tag` ﭻﯿﭙﺳﮈ) ﮓﯿﭨ **ﭦﺅﺁ ﮏﯿﭼ**
-2.                                             ﮯﮨ ﺎﺗﺮﮐ ﻖﯾﺪﺼﺗ ﯽﮐ ﮓﯿﭨ :**ﻡﺪﻗ ﻥﮊﺭﻭ**
-`^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`، ﺮﮔﺍ ﮯﮨ ﺎﺗﺎﺟ ﻮﮨ ﻡﺎﮐﺎﻧ `url` ﻮﮨ ﯽﻟﺎﺧ
-`packaging/arch/remote/PKGBUILD`، ﮯﺳ ﮓﯿﭨ ﺮﮭﭘ `pkgver` ۔ﮯﮨ ﺎﺘﮭﮑﻟ ﮦﺭﺎﺑﻭﺩ ﻮﮐ
-3. **تصدیق کریں**: `make validate`۔
-4. ﮯﮨ ﺎﺗﺮﮐ ﻖﯾﺪﺼﺗ ﺭﻭﺍ ﮯﮨ ﺎﺗﺮﮐ ﻞﺣ) `builder`: `updpkgsums` ﮯﮐ ﺕﺍﺭﺎﯿﺘﺧﺍ
-                                                  ﺮﮭﭘ (`sha256sums` ﯽﻘﯿﻘﺣ
-`makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`.
-`.pkg.tar.zst` ۔ﮯﮨ ﺎﺗﺎﺟ ﻮﮨ ﻡﺎﮐﺎﻧ ﻮﺗ ﻮﮨ ﮧﻧ ﺩﻮﺟﻮﻣ ﯽﺋﻮﮐ ﺮﮔﺍ ﺭﻭﺍ ﮯﮨ ﺎﺗﺎﮕﻟ ﮧﺘﭘ ﺎ
-5. **namcap** ۔ﺮﭘ ﺞﯿﮑﯿﭘ
-6. **سائن**: `GPG_PRIVATE_KEY` کو ایک پھینکے ہوئے `GNUPGHOME` (`mktemp -d` میں درآمد کرتا ہے،
-ﮯﮨ ﯽﺗﺎﮭﮐ ﻞﯿﻣ ﮫﺗﺎﺳ ﮯﮐ (ﺎﯾ ﺖﺧﺎﻨﺷ ﺮﺼﺘﺨﻣ) `GPG_KEY_ID` ﮧﯾ ﮧﮐ ﮯﮨ ﺎﺗﺮﮐ ﻖﯾﺪﺼﺗ ﯽﮐ
-            ﮫﺗﺎﺳ ﮯﮐ ﺲﺟ ﮯﮨ ﺎﺗﺮﮐ ﻖﯿﻠﺨﺗ `.sig` ﮓﻟﺍ ﮏﯾﺍ ﺭﻭﺍ ،(ﭧﻧﺮﭘ ﺮﮕﻨﻓ
-`--pinentry-mode loopback --passphrase-fd 0`.
-7. ﺮﮔﺍ ﮯﮨ ﯽﺗﺎﺟ ﻮﮨ ﻡﺎﮐﺎﻧ ﺰﯿﻠﯾﺭ — ﮟﯿﻣ `GNUPGHOME` ﮯﺌﻧ ﮏﯾﺍ **ﮟﯾﺮﮐ ﻖﯾﺪﺼﺗ ﯽﮐ ﻂﺨﺘ
-                                                    ۔ﯽﮑﺳﻮﮨ ﮟﯿﮩﻧ ﻖﯾﺪﺼﺗ ﯽﮐ ﻂﺨﺘﺳﺩ
-8.         + ﺞﯿﮑﯿﭘ ،`upload-artifact@v4`، `retention-days: 1`) **ﮟﯾﺮﮐ ﮈﻮﻠﭘﺍ ﭧﮑﯿﻔﯿﭨﺭﺁ**
-                                                    .(`if-no-files-found: error` ،ﻂﺨﺘﺳﺩ
-9.   ﮟﯾﺮﮐ ﻞﻘﻧ ،ﮟﯾﺮﮐ ﮏﯿﭼ ﮫﺗﺎﺳ ﮯﮐ PACKAGES_REPO_TOKEN ﻮﮐ `argvus/packages` :**ﺖﻋﺎﺷﺍ**
-                   ﮟﯿﺋﻼ﻿ﭼ ،ﮟﯿﻣ `PACKAGES_REPO_TOKEN` ﻮﮐ `.sig` ﺭﻭﺍ ﺞﯿﮑﯿﭘ
-    `public/arch/x86_64` `repo-add -R argvus.db.tar.gz <pkg>`، ﻦﺋﺎﺳ `argvus.db.tar.gz`،
-`argvus.files.tar.gz`, `argvus.db` ﺭﻭﺍ `argvus.files`، ﮧﮐ ﺎﺴﯿﺟ ﮟﯾﺮﮐ ﭧﯿﻤﮐ
-`github-actions[bot]` ۔ﮯﮨ ﺩﻮﺟﻮﻣ ﺮﭘ 0 ﻕﺮﻓ ،ﮟﯿﮩﻧ ﯽﻠﯾﺪﺒﺗ ﯽﺋﻮﮐ ﮯﯿﮐ ﭧﯿﻤﮐ ﺮﯿﻐﺑ ۔ﮟﯿﺋﺎﺑﺩ ﺭ
-10. **GitHub ﺰﯿﻠﯾﺭ**: `softprops/action-gh-release@v2` ﺲﭨﻮﻧ ﮦﺪﺷ ﺭﺎﯿﺗ ﮫﺗﺎﺳ ﮯﮐ
-                                        ۔ﺮﭘ ﺭﻮﻃ ﮯﮐ ﮞﻮﺛﺎﺛﺍ ﻮﮐ ﻂﺨﺘﺳﺩ + ﺞﯿﮑﯿﭘ ﺭﻭﺍ
+1. ٹیگ کو **checkout** کریں (dispatch `inputs.tag` استعمال کرتا ہے)۔
+2. **ورژن مرحلہ**: ٹیگ کو `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$` کے مقابل توثیق کرتا ہے، اگر `packaging/arch/remote/PKGBUILD` میں `url` خالی ہو تو ناکام ہوتا ہے، ڈویلپمنٹ ورژن `0.0.0` کو مسترد کرتا ہے، اور پھر ٹیگ سے `pkgver` دوبارہ لکھتا ہے۔
+3. **بلڈ ڈیپینڈنسیز انسٹال کریں**: ARGVUS کے علاوہ `makedepends`/`checkdepends` pacman سے انسٹال ہوتے ہیں (`argvus*` پیکجز چھوڑ دیے جاتے ہیں، کیونکہ بلڈ `--nodeps` کے ساتھ ہوتا ہے)۔
+4. **توثیق**: `make validate`۔
+5. غیر مراعات یافتہ `builder` کے طور پر **بلڈ**: `updpkgsums` (اصل `sha256sums` حل اور توثیق کرتا ہے)، پھر `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`۔ `.pkg.tar.zst` تلاش کرتا ہے اور اگر موجود نہ ہو تو ناکام ہوتا ہے۔
+6. پیکج پر **namcap**۔
+7. **چیکسم**: پیکج کے ساتھ `SHA256SUMS` لکھتا ہے۔
+8. **آرٹیفیکٹ اپلوڈ** (`upload-artifact@v7`، `retention-days: 7`، پیکج + `SHA256SUMS`، `if-no-files-found: error`)۔
+9. **GitHub ریلیز**: `softprops/action-gh-release@v3` کے ذریعے خودکار نوٹس اور پیکج + `SHA256SUMS` اثاثوں کے طور پر۔
 
-##                                                     ﺯﺍﺭ ﺭﻭﺍ ﺎﻧﺮﮐ ﻂﺨﺘﺳﺩ ،ﺰﻤﺴﮑﯿﭼ
+جاب `publish` (`package` کے بعد):
 
--                                                                   ﮯﮨ ﮟﯿﮩﻧ ﯽﺋﻮﮐ`SKIP`: `sha256sums`                ﮯﮨ ﺎﺗﺎﺟ ﺎﯿﮐ ﺏﺎﺴﺣ ﺖﻗﻭ ﮯﮐ ﮉﻠﺑ ﻮﺟ ،ﮯﮨ ﺎﺗﻮﮨ ﭧﺴﺠﺋﺍﮈ ﯽﻘﯿﻘﺣ ﮏﯾﺍ ﮧﺸﯿﻤﮨ
-                         .(CI ﺰﯿﻠﯾﺭ) ﮯﻌﯾﺭﺫ ﮯﮐ `updpkgsums` ﺎﯾ (ﯽﻣﺎﻘﻣ) ﺖﻗﻭ
--                                ۔ﮟﯿﮭﮐﺭ **ﯽﻟﺎﺧ** ﻮﮐ `sha256sums=()` ﮟﯿﻣ ﯼﻭﺭﺰﯾﺭ
-- (`.sig`, `argvus.db.tar.gz`,  ﺞﯿﮑﯿﭘ) ﮟﯿﮨ ﮦﺪﺷ ﻂﺨﺘﺳﺩ ﮯ
-`argvus.files.tar.gz`، `argvus.db`، `argvus.files`).
-- `GPG_PASSPHRASE` ۔ﮯﮨ ﺎﺘﯾﺩ ﺮﮐ ﺩﺮﺘﺴﻣ ﻮﮐ ﺰﯾﺮﻓ ﺱﺎﭘ ﯽﻟﺎﺧ ﮏﯾﺍ ﻮﻠﻓ ﮎﺭﻭ ؛ﮯﯿﮨﺎﭼ ﺎﻧﻮﮨ ﮟ
+10. **اشاعت کی درخواست**: `orbitbits/packaging` کو `publish-package` repository dispatch بھیجتا ہے (`package_type=arch`، سورس ریپوزٹری، run ID اور آرٹیفیکٹ کا نام)، جو `ORBITBITS_PACKAGING_TOKEN` سیکرٹ سے توثیق کیا جاتا ہے۔ پیکج یہاں نہ دستخط ہوتا ہے نہ اپلوڈ: `orbitbits/packaging` اسے توثیق کرتا ہے، OrbitBits کی کلید سے دستخط کرتا ہے اور pacman ریپوزٹری `orbitbits` میں شائع کرتا ہے۔
 
-کلید تیار کریں:
+## چیکسم اور سیکرٹس
 
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
+- `SKIP` استعمال نہیں ہوتا: `sha256sums` ہمیشہ اصل ڈائجسٹ ہوتا ہے، جو بلڈ کے وقت (لوکل) یا `updpkgsums` (ریلیز CI) کے ذریعے حساب ہوتا ہے۔
+- ریپوزٹری میں `sha256sums=()` کو **خالی** رکھیں۔
+- اس ریپوزٹری کی ریلیزز پر دستخط نہیں ہوتے۔ ہر GitHub ریلیز میں `SHA256SUMS` شامل ہوتا ہے؛ OrbitBits pacman ریپوزٹری کے پیکج `orbitbits/packaging` دستخط کرتا ہے۔
 
-              :ﮟﯿﻣ **Settings → Secrets and variables → Actions** ﮯﮐ ﯼﺮﭩﯾﺯﻮﭙﯾﺭ
+ریپوزٹری کے **Settings → Secrets and variables → Actions** میں (یا شائع کرنے والی ریپوزٹریز کے ساتھ شیئر کیے گئے تنظیمی سیکرٹ کے طور پر):
 
-| خفیہ | قدر |
+| سیکرٹ | قدر |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys KEY_ID` آؤٹ پٹ |
-| `GPG_KEY_ID` | متوقع کلیدی ID یا فنگر پرنٹ |
-| `GPG_PASSPHRASE` | دستخط کرنے والی کلید کا غیر خالی پاسفریز |
-| `PACKAGES_REPO_TOKEN` | PAT `contents:write` کے ساتھ `argvus/packages` پر |
+| `ORBITBITS_PACKAGING_TOKEN` | `orbitbits/packaging` تک محدود فائن گرینڈ ٹوکن، Contents: read and write کے ساتھ |
 
-##                                                            ﺎﻧﺮﮐ ﻊﺋﺎﺷ ﺰﯿﻠﯾﺭ ﮏﯾﺍ
+GPG کلید درکار نہیں۔ اگر یہ سیکرٹ سیٹ نہ ہو تو `publish` جاب ناکام ہو جاتا ہے۔
+
+## ریلیز شائع کرنا
 
 ٹیگ کرنے سے پہلے:
 
-1.          :ﮟﯾﺮﮭﺑ `url` ﮟﯿﻣ `packaging/arch/remote/PKGBUILD` ﮫﺗﺎﺳ ﮯﮐ ﯼﺮﭩﯾﺯﻮﭙﯾﺭ ﯽﻠﺻﺍ
-   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (ﺬﺧﺎﻣ )
-     `${url}/archive/refs/tags/v${pkgver}.tar.gz` ﮯﮨ ﺎﺗﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ);
-   - GitLab: `source=` ﮟﯾﺮﮐ ﭧﺴﺟﮉﯾﺍ ﻮﮐ
-`https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`;
-   - without `url`              ۔ﮫﺗﺎﺳ ﮯﮐ ﻡﺎﻐﯿﭘ ﺢﺿﺍﻭ ﮏﯾﺍ **ﮯﮨ ﯽﺗﺎﺟ ﻮﮨ ﻡﺎﮐﺎﻧ ﺮﮐ ﮫﺟﻮﺑ ﻥﺎﺟ** ﺰﯿﻠﯾﺭ ،
-2. `packaging/arch/local/PKGBUILD` ﺭﻭﺍ ﮟﯾﺮﮐ ﮓﻨﮨﺁ ﻢﮨ ﺎﭩﯾﮈ ﺎﭩﯿﻣ/ﺰﻧﮊﺭﻭ ﮟﯿﻣ
-`packaging/arch/remote/PKGBUILD`.
-3. ٹیگ اور پش:
+1. `packaging/arch/remote/PKGBUILD` میں `url` کو حقیقی ریپوزٹری سے بھریں:
+   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (سورس `${url}/archive/refs/tags/v${pkgver}.tar.gz` استعمال کرتا ہے)؛
+   - GitLab: `source=` کو `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz` کے مطابق کریں؛
+   - `url` کے بغیر ریلیز **جان بوجھ کر ناکام ہوتی ہے** اور واضح پیغام دیتی ہے۔
+2. `packaging/arch/local/PKGBUILD` اور `packaging/arch/remote/PKGBUILD` میں ورژن اور میٹا ڈیٹا ہم آہنگ کریں۔ پہلی حقیقی ریلیز `0.1.0` ہے۔
+3. ٹیگ بنائیں اور push کریں:
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
 
-ﺎﮐ ﺱﺍ ﮧﮐ ﺎﺴﯿﺟ ﮯﮨ ﺎﺘﮑﺳ ﺎﺟ ﺎﯿﮐ ﻉﻭﺮﺷ ﮫﺗﺎﺳ ﮯﮐ ﮓﯿﭨ `v*` ﺩﻮﺟﻮﻣ ﺮﭘ ﺭﻮﻃ ﯽ
-`tag` ۔ﮯﮨ ﺪﯿﻔﻣ ﮯﯿﻟ ﮯﮐ ﺮﯿﻤﻌﺗ ﮦﺭﺎﺑﻭﺩ ﮦﺪﺷ ﻝﻭﺮﭩﻨﮐ ﮏﯾﺍ ﻮﺟ ،ﭧﭘ ﻥﺍ
+   ورک فلو برانچ `main` پر موجودہ `v*` ٹیگ کو `tag` ان پٹ کے طور پر دے کر دستی طور پر بھی شروع کیا جا سکتا ہے، جو کنٹرولڈ ری بلڈ کے لیے مفید ہے۔ شائع شدہ فائلیں تبدیل نہیں ہو سکتیں، اس لیے مختلف مواد کے ساتھ ری بلڈ کے لیے بڑا `pkgrel` درکار ہوتا ہے۔ ناکام اشاعت دوبارہ کرنے کے لیے صرف ناکام `publish` جاب دوبارہ چلائیں۔
 
-## ورژننگ
+## ورژن بندی
 
-- `pkgver` ﮟﯿﻣ SemVer، `pkgrel` ۔ﺩﺍﺪﻌﺗ ﯽﮐ ﺰﯿﻠﯾﺭ ﮟﯿﻣ
+- `pkgver` میں SemVer، `pkgrel` میں ریلیز کی گنتی۔
 
-##                                                              ﮓﻨﭨﻮﺷ ﻞﺑﺮﭨ ﺮﭙﻠﯾﻭﮈ
+## ڈویلپر ٹربل شوٹنگ
 
-ﮏﯾﺍ ﺎﯾ ،ﮓﯿﭨ v* ﺐﺋﺎﻏ ،`url` ﯽﻟﺎﺧ **۔ﮯﮨ ﯽﺌﮔ ﻮﮨ ﻡﺎﮐﺎﻧ
-(ﻝﺎﺑﺭﺎﭨ GitLab ﮧﻠﺑﺎﻘﻤﺑ GitHub) ﺎﺗﺎﮭﮐ ﮟﯿﮩﻧ ﻞﯿﻣ ﮯﺳ ﻥﺎﺑﺰﯿﻣ ﻮﺟ ﭧﯿﻣﺭﺎﻓ ﻞﯾﺍ ﺭﺁ ﻮﯾ ﻮﯿ
-ﮯﮨ ﺎﺗﺎﺟ ﻮﮨ ﻡﺎﮐﺎﻧ ﺪﻠﺟ ﺮﭘ ﮯﻧﻮﮨ ﯽﻟﺎﺧ ﺭﻭﺍ ﮯﮨ ﺎﺗﺮﮐ ﻖﯾﺪﺼﺗ ﯽﮐ ﻥﺮﭩﯿﭘ ﮓﯿﭨ ﻮﻠﻓ ﮎﺭﻭ ۔(ﭦﺅﺁ
- `v*` `url`.
+**"Retrieving sources" کے مرحلے پر ریلیز ناکام۔** `url` خالی ہے، `v*` ٹیگ موجود نہیں، یا آرکائیو URL کا فارمیٹ ہوسٹ سے میل نہیں کھاتا (GitHub اور GitLab tarball کی ساخت)۔ ورک فلو ٹیگ پیٹرن کی توثیق کرتا ہے اور خالی `url` پر جلد ناکام ہوتا ہے۔
 
-**`updpkgsums` ﮯﮨ ﯼﺭﻭﺮﺿ ﺎﻧﺎﺟ ﺎﯿﮐ ﺶﭘ ﮯﻠﮩﭘ ﮯﺳ ﺱﺍ ﺭﻭﺍ ﮯﯿﮨﺎﭼ ﺎﻧﻮﮨ ﺩﻮﺟﻮﻣ ﮓﯿﭨ *
-۔ﮯﮨ ﺎﺗﺎﺟ ﻮﮨ ﻡﺎﮐﺎﻧ ﺎﻨﺠﯿﮭﺑ ﮫﺗﺎﺳ ﮯﮐ ﮓﯿﭨ ﺩﻮﺟﻮﻣ ﺮﭘ ﺭﻮﻃ ﯽﻣﺎﻘﻣ ﻑﺮﺻ ﮞﺎﮩﯾ ؛ﮯﮨ ﯽﺘﻠﭼ ﺏﺎﺟ
+**`updpkgsums` سورس نہیں ڈھونڈ سکتا۔** ریلیز جاب چلنے سے پہلے ٹیگ موجود اور push شدہ ہونا چاہیے؛ صرف لوکل ٹیگ کے ساتھ dispatch یہاں ناکام ہوتا ہے۔
 
-**`make validate` ﻞﮐﻮﻟ ﺭﻭﺍ ﭦﻮﻤﯾﺭ" ﮧﮐ ﮯﮨ ﺎﺗﺮﮐ ﭦﺭﻮﭘﺭ PKGBUILD ۔"ﮯﮨ ﮟﯿﮩﻧ ﮓﻨﮨﺁ ﻢ
-.(ﮟﯿﮩﻧ `source=`) ﮟﯾﺮﮐ ﯽﭘﺎﮐ ﯽﮐ ﺯﮉﻠﯿﻓ ﮯﮐ ﺎﭩﯾﮈ ﺎﭩﯿﻣ ﮟﯿﻣ ﮮﺮﺳﻭﺩ ﮯﺳ PKGBUIL
+**`make validate` رپورٹ کرتا ہے "remote and local PKGBUILD metadata is out of sync"۔** میٹا ڈیٹا فیلڈز (`source=` کے علاوہ) ایک PKGBUILD سے دوسرے میں کاپی کریں۔
 
-                    ﮟﯾﺮﮐ ﻞﻣﺎﺷ ﮯﺳﺍ **۔ﮯﮨ ﺎﺗﺎﺟ ﻮﮨ ﻡﺎﮐﺎﻧ ﮏﯿﭼ ﻞﯿﭙﺳﺍ ﺮﭘ ﺡﻼ﻿ﻄﺻﺍ ﯽﺌﻧ**
-`.cspell/custom-dictionary-workspace.txt` (`argvus` ﯼﺮﻨﺸﮐﮈ، `addWords:
-true`), not to `ignorePaths`۔
+**نئی اصطلاح پر اسپیل چیک ناکام۔** اسے `.cspell/custom-dictionary-workspace.txt` (`argvus` ڈکشنری، `addWords: true`) میں شامل کریں، `ignorePaths` میں نہیں۔
 
-**`sudo` ﮯﻧ `make install` ﺎﯾ `libfakeroot.so … LD_PRELOAD` ﯽﮐ ﺖﺳﺍﻮﺧﺭﺩ ﺭﺪﻧﺍ
-ﮮﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﮧﮐ ﮯﮐ ﺱﺍ ﮯﺋﺎﺠﺑ ﮯﮨ ﺎﺘﺠﯿﮭﺑ ﺮﭘ make install ﻮﺟ `package()`
- `make install` `install -Dm*`ﮞﻮﻧﻭﺩ ۔ PKGBUILDﺯ `arch_package_splash_payload` ﮯﮨ ﺎﺗﺮﮐ ﮧﮐ ﻮﺟ ،ﮟﯿﮨ ﮯﺗﺮﮐ ﻝ
-۔ﻮﮨ ﯽﺋﺍﺮﮐ ﮧﻧ ﻑﺭﺎﻌﺘﻣ ﮦﺭﺎﺑﻭﺩ ﻝﺎﮐ `make` ﮯﻧ ﯽﺴﮐ ﮧﮐ ﮟﯿﺋﺎﻨﺑ ﯽﻨﯿﻘﯾ ﻮﮐ ﺕﺎﺑ
+**`make install` کے اندر `sudo` کا مطالبہ، یا `libfakeroot.so … LD_PRELOAD` کی خرابی۔** `package()` میں `install -Dm*` کے بجائے `make install` چل رہا ہے۔ دونوں PKGBUILD `arch_package_splash_payload` کو کال کرتے ہیں، جو `make` کال نہیں کرتا؛ یقینی بنائیں کہ کسی نے `make` کال دوبارہ شامل نہیں کی۔
 
-**`makepkg` ﮟﯿﺋﻼ﻿ﭼ ﺮﭘ ﺭﻮﻃ ﮯﮐ ﻑﺭﺎﺻ ﻡﺎﻋ ﻮﮐ ﺮﯿﻤﻌﺗ ۔ﮯﯿﮨﺎﭼ ﺎﻧﻼ﻿ﭼ ﮟﯿﮩﻧ ﺮﭘ ﺭﻮﻃ
-                                                   ۔`sudo -u <user> make build` ﺎﯾ ،ﻑﺭﺎﺻ
+**`makepkg` چلنے سے انکار کرتا ہے۔** یہ root کے طور پر نہیں چل سکتا۔ بلڈ عام صارف کے طور پر چلائیں، یا `sudo -u <user> make build` استعمال کریں۔
 
-۔ﺎﯿﮔ ﺎﯾﺎﻨﺑ ﮟﯿﮩﻧ ﮦﺭﺎﺑﻭﺩ initramfs **۔ﯽﺋﺁ ﮟﯿﮩﻧ ﯽﻠﯾﺪﺒﺗ ﯽﺋﻮﮐ ﮟﯿﻣ ﺶﯿﻠﭙﺳﺍ ﻦﮑﯿﻟ ﮯﮨ ﺎﯿ
-     ﺎﯾ ،ﮟﯾﺮﮐ ﻝﺎﮐ ﻮﮐ `sudo plymouth --show-splash` ﮯﺋﺎﺠﺑ ﮯﮐ ﮯﻧﺮﮐ ﭦﻮﺑ ﯼﺭ ،ﮯﯿﻟ ﮯﮐ ﭻﻧﺎﺟ ﯽﻣﺎﻘﻣ
-`sudo mkinitcpio -P` / `sudo dracut --regenerate-all` ۔ﮟﯾﺮﮐ ﺮﯿﻤﻌﺗ ﮦﺭﺎﺑﻭﺩ ﮫﺗﺎﺳ ﮯﮐ
+**پیکج انسٹال ہو جاتا ہے مگر اسپلیش نہیں بدلتا۔** initramfs دوبارہ نہیں بنایا گیا۔ لوکل ٹیسٹ کے لیے ری بوٹ کے بجائے `sudo plymouth --show-splash` چلائیں، یا `sudo mkinitcpio -P` / `sudo dracut --regenerate-all` سے دوبارہ بنائیں۔

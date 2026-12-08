@@ -1,6 +1,6 @@
 ---
 title: CI y Lanzamientos
-description: Validación, integración continua, firma y flujo de trabajo de lanzamiento.
+description: Validación, integración continua, sumas de verificación y flujo de trabajo de lanzamiento y publicación.
 ---
 
 # CI y lanzamientos
@@ -17,8 +17,8 @@ Para el paquete en sí, ver [packaging](/docs/argvus-boot-splash/developer-guide
 
 - requiere `bash`, `makepkg`, `shellcheck`;
 - `shellcheck` + `bash -n` en `tools/sh/*.sh` y `packaging/arch/common/*.sh`;
-- toma fuentes de ambos PKGBUILDs y compara metadatos extraídos — los remotos y locales deben coincidir;
-- `makepkg -p PKGBUILD --printsrcinfo` dentro de `ci/` y `local/` (analiza el archivo de la misma manera que makepkg);
+- lee ambos PKGBUILD y compara los metadatos extraídos: los remotos y locales deben coincidir;
+- `makepkg -p PKGBUILD --printsrcinfo` dentro de `ci/` y `local/` (analiza el archivo como lo hace makepkg);
 - `git diff --check` (espacios/marcadores de conflicto).
 
 ## Integración continua
@@ -28,75 +28,67 @@ Para el paquete en sí, ver [packaging](/docs/argvus-boot-splash/developer-guide
 1. instalar `base-devel git namcap pacman-contrib shellcheck sudo`;
 2. `make validate`;
 3. compilar como un usuario `builder` **no privilegiado**
-   (`sudo -u builder env HOME=/home/builder make build`) — makepkg se niega a ejecutarse
+   (`sudo -u builder env HOME=/home/builder make build`): makepkg se niega a ejecutarse
    como root, y el espacio de trabajo se `chown` primero;
 4. un trabajo `spellcheck` separado ejecuta `cspell-action@v6` con `cspell.json`.
 
-`namcap` se ejecuta dentro de `pkgbuild_local.sh` cuando se instala, por lo que las compilaciones locales muestran
-el mismo lint que CI. La configuración de corrector ortográfico es `cspell.json` con el diccionario del espacio de trabajo en `.cspell/custom-dictionary-workspace.txt` — los nuevos términos técnicos
-(banderas de shell, nombres de herramientas) pertenecen a ese diccionario, de lo contrario CI falla.
+`namcap` se ejecuta dentro de `pkgbuild_local.sh` cuando está instalado, así que las compilaciones locales muestran
+las mismas advertencias que CI. La configuración del corrector ortográfico es `cspell.json` con el diccionario del espacio de trabajo en `.cspell/custom-dictionary-workspace.txt`: los nuevos términos técnicos
+(opciones de shell, nombres de herramientas) pertenecen a ese diccionario, de lo contrario CI falla.
 
 ## Pipeline de lanzamiento
 
-`.github/workflows/release.yml` — disparadores: push de una etiqueta `v*`, o
-`workflow_dispatch` con una etiqueta existente (reconstrucción controlada). Grupo de concurrencia
-`release-<ref>`, sin cancelación.
+`.github/workflows/release.yml`: disparadores: push de una etiqueta `v*`, o
+`workflow_dispatch` con una etiqueta existente (reconstrucción controlada; iniciarlo en la rama `main`). Grupo de concurrencia
+`release-<ref>`, sin cancelación. Las pull requests no lo ejecutan.
 
-Pasos:
+Trabajo `package`:
 
 1. **Clonar** la etiqueta (dispatch usa `inputs.tag`).
-2. **Paso de versión**: valida la etiqueta contra `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`, falla si `url` está vacío en `packaging/arch/remote/PKGBUILD`, luego reescribe `pkgver` desde la etiqueta.
-3. **Validar**: `make validate`.
-4. **Construir** como `builder` sin privilegios: `updpkgsums` (resuelve y valida el `sha256sums` real) luego `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`.
-   Localiza el `.pkg.tar.zst` y falla si no existe ninguno.
-5. **namcap** en el paquete.
-6. **Firmar**: importa `GPG_PRIVATE_KEY` en un `GNUPGHOME` desechable (`mktemp -d`, modo 700), verifica que la clave secreta importada coincida con `GPG_KEY_ID` (ID corto o huella digital), y crea un `.sig` separado con `--pinentry-mode loopback --passphrase-fd 0`.
-7. **Verificar firma** en un `GNUPGHOME` nuevo — la versión falla si la firma no se verifica.
-8. **Subir artefacto** (`upload-artifact@v4`, `retention-days: 1`, paquete +)
-   firma, `if-no-files-found: error`).
-9. **Publicar**: consulta `argvus/packages` con `PACKAGES_REPO_TOKEN`, copia el paquete y `.sig` en `public/arch/x86_64`, ejecuta `repo-add -R argvus.db.tar.gz <pkg>`, firma `argvus.db.tar.gz`, `argvus.files.tar.gz`, `argvus.db` y `argvus.files`, luego haz commit como `github-actions[bot]` y push. Un diff sin cambios sale 0 sin hacer commit.
-10. **Lanzamiento en GitHub**: `softprops/action-gh-release@v2` con notas generadas y el paquete + firma como recursos.
+2. **Paso de versión**: valida la etiqueta contra `^v[0-9]+(\.[0-9]+)*([._+-][A-Za-z0-9]+)*$`, falla si `url` está vacío en `packaging/arch/remote/PKGBUILD`, rechaza la versión `0.0.0` (versión de desarrollo) y luego reescribe `pkgver` desde la etiqueta.
+3. **Instalar dependencias de compilación**: las `makedepends`/`checkdepends` que no son de ARGVUS se instalan con pacman (se omiten los paquetes `argvus*`, porque se compila con `--nodeps`).
+4. **Validar**: `make validate`.
+5. **Construir** como `builder` sin privilegios: `updpkgsums` (resuelve y valida el `sha256sums` real) y luego `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. Localiza el `.pkg.tar.zst` y falla si no existe ninguno.
+6. **namcap** sobre el paquete.
+7. **Sumas de verificación**: escribe `SHA256SUMS` junto al paquete.
+8. **Subir artefacto** (`upload-artifact@v7`, `retention-days: 7`, paquete + `SHA256SUMS`, `if-no-files-found: error`).
+9. **Lanzamiento en GitHub**: `softprops/action-gh-release@v3` con notas generadas y el paquete + `SHA256SUMS` como recursos.
 
-## Sumatorios de verificación, firma y secretos
+Trabajo `publish` (después de `package`):
 
-- No hay `SKIP`: `sha256sums` es siempre un resumen real, calculado en el momento de la construcción (local) o mediante `updpkgsums` (CI de lanzamiento).
+10. **Solicitar publicación**: envía un `repository_dispatch` `publish-package` a `orbitbits/packaging` (`package_type=arch`, el repositorio de origen, el ID de ejecución y el nombre del artefacto), autenticado con el secreto `ORBITBITS_PACKAGING_TOKEN`. El paquete no se firma ni se sube aquí: `orbitbits/packaging` lo valida, lo firma con la clave de OrbitBits y lo publica en el repositorio pacman `orbitbits`.
+
+## Sumas de verificación y secretos
+
+- No hay `SKIP`: `sha256sums` es siempre un resumen real, calculado en el momento de la compilación (local) o mediante `updpkgsums` (CI de lanzamiento).
 - Mantén `sha256sums=()` **vacío** en el repositorio.
-- Los lanzamientos están firmados con GPG (paquete `.sig`, `argvus.db.tar.gz`, `argvus.files.tar.gz`, `argvus.db`, `argvus.files`).
-- `GPG_PASSPHRASE` debe no estar vacío; el flujo de trabajo rechaza una frase de paso vacía.
+- Los lanzamientos de este repositorio no se firman. Cada lanzamiento en GitHub incluye `SHA256SUMS`; los paquetes del repositorio pacman de OrbitBits los firma `orbitbits/packaging`.
 
-Prepara la clave:
-
-```sh
-gpg --full-generate-key            # RSA 4096, no expiry recommended
-gpg --list-secret-keys --with-colons | grep ^sec:   # note the KEY_ID
-gpg --armor --export-secret-keys KEY_ID            # what the workflow imports
-```
-En **Configuración → Secretos y variables → Acciones** del repositorio:
+En **Configuración → Secretos y variables → Acciones** del repositorio (o como secreto de organización compartido con los repositorios que publican):
 
 | Secreto | Valor |
 | --- | --- |
-| `GPG_PRIVATE_KEY` | salida `gpg --armor --export-secret-keys KEY_ID` |
-| `GPG_KEY_ID` | ID de clave o huella digital esperada |
-| `GPG_PASSPHRASE` | frase de paso no vacía de la clave de firma |
-| `PACKAGES_REPO_TOKEN` | PAT con `contents:write` en `argvus/packages` |
+| `ORBITBITS_PACKAGING_TOKEN` | token de grano fino limitado a `orbitbits/packaging`, con Contents: read and write |
+
+No se necesita ninguna clave GPG. El trabajo `publish` falla si el secreto no está definido.
 
 ## Publicación de un lanzamiento
 
 Antes de etiquetar:
 
-1. Rellene `url` en `packaging/arch/remote/PKGBUILD` con el repositorio real:
-   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (la fuente utiliza `${url}/archive/refs/tags/v${pkgver}.tar.gz`);
-   - GitLab: ajuste `source=` a `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`;
-   - sin `url`, la versión **falla a propósito** con un mensaje claro.
-2. Sincronice versiones/metadatos en `packaging/arch/local/PKGBUILD` y `packaging/arch/remote/PKGBUILD`.
-3. Etiquete y envíe:
+1. Rellena `url` en `packaging/arch/remote/PKGBUILD` con el repositorio real:
+   - GitHub: `url="https://github.com/argvus/argvus-boot-splash"` (la fuente usa `${url}/archive/refs/tags/v${pkgver}.tar.gz`);
+   - GitLab: ajusta `source=` a `https://gitlab.com/argvus/argvus-boot-splash/-/archive/v${pkgver}/argvus-boot-splash-v${pkgver}.tar.gz`;
+   - sin `url`, el lanzamiento **falla a propósito** con un mensaje claro.
+2. Sincroniza versiones/metadatos en `packaging/arch/local/PKGBUILD` y `packaging/arch/remote/PKGBUILD`. El primer lanzamiento real es `0.1.0`.
+3. Etiqueta y envía:
 
    ```sh
    git tag v0.1.0
    git push origin v0.1.0
    ```
-El flujo de trabajo también se puede iniciar manualmente con una etiqueta `v*` existente como su
-   Entrada `tag`, que es útil para una reconstrucción controlada.
+
+   El flujo de trabajo también puede iniciarse manualmente en la rama `main` con una etiqueta `v*` existente como entrada `tag`, lo que es útil para una reconstrucción controlada. Los archivos publicados son inmutables, por lo que una reconstrucción con contenido distinto necesita un `pkgrel` mayor. Para reintentar una publicación fallida, vuelve a ejecutar solo el trabajo `publish` fallido.
 
 ## Versionado
 
@@ -104,23 +96,16 @@ El flujo de trabajo también se puede iniciar manualmente con una etiqueta `v*` 
 
 ## Solución de problemas del desarrollador
 
-**La versión falla en "Recuperar fuentes".** `url` vacío, falta la etiqueta `v*` o una
-formato de URL de archivo que no coincide con el host (GitHub vs GitLab tarball
-disposición). El flujo de trabajo valida el patrón de etiquetas y falla tempranamente en una etiqueta vacía.
-`url`.
+**El lanzamiento falla en "Recuperar fuentes".** `url` vacío, falta la etiqueta `v*` o un formato de URL de archivo que no coincide con el host (diseño del tarball de GitHub vs. GitLab). El flujo de trabajo valida el patrón de la etiqueta y falla pronto con un `url` vacío.
 
-**`updpkgsums` no puede encontrar la fuente.** La etiqueta debe existir y enviarse antes
-se ejecuta el trabajo de liberación; El envío con una etiqueta que solo existe localmente falla aquí.
+**`updpkgsums` no encuentra la fuente.** La etiqueta debe existir y estar enviada antes de que se ejecute el trabajo de lanzamiento; un dispatch con una etiqueta que solo existe localmente falla aquí.
 
-**`make validate` informa que "los metadatos PKGBUILD remotos y locales no están sincronizados".**
-Copie los campos de metadatos (no `source=`) de un PKGBUILD al otro.
+**`make validate` informa "los metadatos del PKGBUILD remoto y local no están sincronizados".** Copia los campos de metadatos (no `source=`) de un PKGBUILD al otro.
 
-**El corrector ortográfico falla en un término nuevo.** Agréguelo a
-`.cspell/custom-dictionary-workspace.txt` (el diccionario `argvus`, `addWords:
-true`), not to `ignorePaths`.
+**El corrector ortográfico falla por un término nuevo.** Añádelo a `.cspell/custom-dictionary-workspace.txt` (el diccionario `argvus`, `addWords: true`), no a `ignorePaths`.
 
-**`sudo` solicitado dentro de `make install`, o errores de `libfakeroot.so … LD_PRELOAD`.** Un `package()` que llama a `make install` en lugar de usar `install -Dm*`. Ambos PKGBUILD llaman a `arch_package_splash_payload`, lo cual no; asegúrese de que nadie haya reintroducido una llamada a `make`.
+**Se solicita `sudo` dentro de `make install`, o errores `libfakeroot.so … LD_PRELOAD`.** Un `package()` que invoca `make install` en lugar de usar `install -Dm*`. Ambos PKGBUILD llaman a `arch_package_splash_payload`, que no lo hace; asegúrate de que nadie haya reintroducido una llamada a `make`.
 
-**`makepkg` se niega a ejecutarse.** No debe ejecutarse como root. Ejecute la compilación como un usuario normal, o `sudo -u <user> make build`.
+**`makepkg` se niega a ejecutarse.** No debe ejecutarse como root. Ejecuta la compilación como usuario normal, o `sudo -u <user> make build`.
 
-**El paquete se instala pero la pantalla de inicio no cambia.** El initramfs no se reconstruyó. Para pruebas locales, llame a `sudo plymouth --show-splash` en lugar de reiniciar, o reconstruya con `sudo mkinitcpio -P` / `sudo dracut --regenerate-all`.
+**El paquete se instala pero el splash no cambia.** No se regeneró el initramfs. Para pruebas locales, ejecuta `sudo plymouth --show-splash` en lugar de reiniciar, o regenera con `sudo mkinitcpio -P` / `sudo dracut --regenerate-all`.
