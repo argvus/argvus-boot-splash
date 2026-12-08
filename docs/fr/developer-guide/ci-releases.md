@@ -52,10 +52,11 @@ Job `package` :
 6. **namcap** sur le paquet.
 7. **Sommes de contrôle** : écrit `SHA256SUMS` à côté du paquet.
 8. **Téléverser l'artefact** (`upload-artifact@v7`, `retention-days: 1`, paquet + `SHA256SUMS`, `if-no-files-found: error`).
+9. **Créer la release GitHub** (`softprops/action-gh-release@v3`, `generate_release_notes: true`) : crée la release GitHub pour le tag avec des notes de release générées ; GitHub n'y joint que les archives des sources. Ni le paquet ni `SHA256SUMS` ne sont joints.
 
 Job `publish` (après `package`) :
 
-9. **Demander la publication** : envoie un `repository_dispatch` `publish-package` à `orbitbits/packaging` (`package_type=arch`, le dépôt source, l'ID d'exécution et le nom de l'artefact), authentifié avec le secret `ORBITBITS_PACKAGING_TOKEN`. Le paquet n'est ni signé ni envoyé ici : `orbitbits/packaging` le valide, le signe avec la clé OrbitBits et le publie dans le dépôt pacman `orbitbits`.
+10. **Demander la publication** : envoie un `repository_dispatch` `publish-package` à `orbitbits/packaging` (`package_type=arch`, le dépôt source, l'ID d'exécution et le nom de l'artefact), authentifié avec le secret `ORBITBITS_PACKAGING_TOKEN`. Le paquet n'est ni signé ni envoyé ici : `orbitbits/packaging` le valide, le signe avec la clé OrbitBits et le publie dans le dépôt pacman `orbitbits`.
 
 ## Sommes de contrôle et secrets
 

@@ -47,10 +47,11 @@ Paket için bkz. [paketleme](/docs/argvus-boot-splash/developer-guide/packaging/
 6. Pakette **namcap** çalıştırır.
 7. **Sağlama toplamları**: paketin yanına `SHA256SUMS` yazar.
 8. **Artefakt yükler** (`upload-artifact@v7`, `retention-days: 1`, paket + `SHA256SUMS`, `if-no-files-found: error`).
+9. **GitHub Release oluştur** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): etiket için otomatik oluşturulmuş sürüm notlarıyla GitHub Release oluşturur; GitHub yalnızca kaynak arşivlerini ekler. Pakete ve `SHA256SUMS` dosyasına ek yapılmaz.
 
 `publish` işi (`package` işinden sonra):
 
-9. **Yayımlama isteği**: `orbitbits/packaging` deposuna bir `publish-package` repository dispatch gönderir (`package_type=arch`, kaynak depo, çalıştırma kimliği ve artefakt adı) ve `ORBITBITS_PACKAGING_TOKEN` gizli anahtarı ile kimlik doğrular. Paket burada imzalanmaz veya yüklenmez: `orbitbits/packaging` doğrular, OrbitBits anahtarıyla imzalar ve `orbitbits` pacman deposuna yayımlar.
+10. **Yayımlama isteği**: `orbitbits/packaging` deposuna bir `publish-package` repository dispatch gönderir (`package_type=arch`, kaynak depo, çalıştırma kimliği ve artefakt adı) ve `ORBITBITS_PACKAGING_TOKEN` gizli anahtarı ile kimlik doğrular. Paket burada imzalanmaz veya yüklenmez: `orbitbits/packaging` doğrular, OrbitBits anahtarıyla imzalar ve `orbitbits` pacman deposuna yayımlar.
 
 ## Sağlama toplamları ve gizli anahtarlar
 

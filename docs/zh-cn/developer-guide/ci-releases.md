@@ -43,10 +43,11 @@ description: 验证、持续集成、校验和以及发布与公开工作流。
 6. 对软件包执行 **namcap**。
 7. **校验和**：在软件包旁边写入 `SHA256SUMS`。
 8. **上传制品**（`upload-artifact@v7`，`retention-days: 1`，软件包 + `SHA256SUMS`，`if-no-files-found: error`）。
+9. **创建 GitHub Release**（`softprops/action-gh-release@v3`，`generate_release_notes: true`）：为该标签创建 GitHub Release，附带自动生成的发布说明；GitHub 只附加源码归档。不附加软件包，也不附加 `SHA256SUMS`。
 
 任务 `publish`（在 `package` 之后）：
 
-9. **请求发布**：向 `orbitbits/packaging` 发送 `publish-package` 的 repository dispatch（`package_type=arch`、源仓库、运行 ID 和制品名称），使用 `ORBITBITS_PACKAGING_TOKEN` 密钥进行认证。此处不对软件包签名，也不上传它：`orbitbits/packaging` 会验证它，使用 OrbitBits 密钥签名，并发布到 pacman 仓库 `orbitbits`。
+10. **请求发布**：向 `orbitbits/packaging` 发送 `publish-package` 的 repository dispatch（`package_type=arch`、源仓库、运行 ID 和制品名称），使用 `ORBITBITS_PACKAGING_TOKEN` 密钥进行认证。此处不对软件包签名，也不上传它：`orbitbits/packaging` 会验证它，使用 OrbitBits 密钥签名，并发布到 pacman 仓库 `orbitbits`。
 
 ## 校验和与密钥
 

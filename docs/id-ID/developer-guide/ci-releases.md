@@ -47,10 +47,11 @@ Pekerjaan `package`:
 6. **namcap** pada paket.
 7. **Checksum**: menulis `SHA256SUMS` di sebelah paket.
 8. **Unggah artefak** (`upload-artifact@v7`, `retention-days: 1`, paket + `SHA256SUMS`, `if-no-files-found: error`).
+9. **Buat GitHub Release** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): membuat GitHub Release untuk tag dengan catatan rilis yang dibuat otomatis; GitHub hanya melampirkan arsip sumber. Paket dan `SHA256SUMS` tidak dilampirkan.
 
 Pekerjaan `publish` (setelah `package`):
 
-9. **Minta publikasi**: mengirim repository dispatch `publish-package` ke `orbitbits/packaging` (`package_type=arch`, repositori sumber, ID run, dan nama artefak), diautentikasi dengan secret `ORBITBITS_PACKAGING_TOKEN`. Paket tidak ditandatangani atau diunggah di sini: `orbitbits/packaging` memvalidasinya, menandatanganinya dengan kunci OrbitBits, dan mempublikasikannya ke repositori pacman `orbitbits`.
+10. **Minta publikasi**: mengirim repository dispatch `publish-package` ke `orbitbits/packaging` (`package_type=arch`, repositori sumber, ID run, dan nama artefak), diautentikasi dengan secret `ORBITBITS_PACKAGING_TOKEN`. Paket tidak ditandatangani atau diunggah di sini: `orbitbits/packaging` memvalidasinya, menandatanganinya dengan kunci OrbitBits, dan mempublikasikannya ke repositori pacman `orbitbits`.
 
 ## Checksum dan secret
 

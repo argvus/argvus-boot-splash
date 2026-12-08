@@ -49,10 +49,11 @@ Job `package`:
 6. **namcap** auf dem Paket.
 7. **Prüfsummen**: schreibt `SHA256SUMS` neben das Paket.
 8. **Artefakt hochladen** (`upload-artifact@v7`, `retention-days: 1`, Paket + `SHA256SUMS`, `if-no-files-found: error`).
+9. **GitHub-Release erstellen** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): erstellt das GitHub-Release für den Tag mit generierten Release-Notizen; GitHub hängt nur die Quellarchive an. Weder die Paketdatei noch `SHA256SUMS` wird angehängt.
 
 Job `publish` (nach `package`):
 
-9. **Veröffentlichung anfordern**: sendet einen `publish-package`-Repository-Dispatch an `orbitbits/packaging` (`package_type=arch`, das Quell-Repository, die Run-ID und den Artefaktnamen), authentifiziert mit dem Secret `ORBITBITS_PACKAGING_TOKEN`. Das Paket wird hier weder signiert noch hochgeladen: `orbitbits/packaging` prüft es, signiert es mit dem OrbitBits-Schlüssel und veröffentlicht es im pacman-Repository `orbitbits`.
+10. **Veröffentlichung anfordern**: sendet einen `publish-package`-Repository-Dispatch an `orbitbits/packaging` (`package_type=arch`, das Quell-Repository, die Run-ID und den Artefaktnamen), authentifiziert mit dem Secret `ORBITBITS_PACKAGING_TOKEN`. Das Paket wird hier weder signiert noch hochgeladen: `orbitbits/packaging` prüft es, signiert es mit dem OrbitBits-Schlüssel und veröffentlicht es im pacman-Repository `orbitbits`.
 
 ## Prüfsummen und Geheimnisse
 

@@ -45,10 +45,11 @@ description: 검증, 지속적인 통합, 체크섬 및 릴리스와 게시 워�
 6. 패키지에 대해 **namcap**을 실행합니다.
 7. **체크섬**: 패키지 옆에 `SHA256SUMS`를 작성합니다.
 8. **아티팩트 업로드** (`upload-artifact@v7`, `retention-days: 1`, 패키지 + `SHA256SUMS`, `if-no-files-found: error`).
+9. **GitHub 릴리스 생성** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): 태그에 대해 자동 생성된 릴리스 노트와 함께 GitHub 릴리스를 만듭니다. GitHub가 첨부하는 것은 소스 아카이브뿐이며, 패키지 파일과 `SHA256SUMS`는 첨부되지 않습니다.
 
 작업 `publish` (`package` 이후):
 
-9. **게시 요청**: `publish-package` repository dispatch를 `orbitbits/packaging`에 보냅니다 (`package_type=arch`, 소스 저장소, 실행 ID, 아티팩트 이름). 인증에는 `ORBITBITS_PACKAGING_TOKEN` 시크릿을 사용합니다. 여기서는 패키지에 서명하거나 업로드하지 않습니다. `orbitbits/packaging`이 검증하고, OrbitBits 키로 서명한 뒤 pacman 저장소 `orbitbits`에 게시합니다.
+10. **게시 요청**: `publish-package` repository dispatch를 `orbitbits/packaging`에 보냅니다 (`package_type=arch`, 소스 저장소, 실행 ID, 아티팩트 이름). 인증에는 `ORBITBITS_PACKAGING_TOKEN` 시크릿을 사용합니다. 여기서는 패키지에 서명하거나 업로드하지 않습니다. `orbitbits/packaging`이 검증하고, OrbitBits 키로 서명한 뒤 pacman 저장소 `orbitbits`에 게시합니다.
 
 ## 체크섬과 시크릿
 

@@ -46,10 +46,11 @@ description: التحقق من الصحة، والتكامل المستمر، و
 6. **namcap** على الحزمة.
 7. **المجاميع الاختبارية**: يكتب `SHA256SUMS` بجوار الحزمة.
 8. **رفع المُنتَج** (`upload-artifact@v7`، `retention-days: 1`، الحزمة + `SHA256SUMS`، `if-no-files-found: error`).
+9. **إنشاء إصدار GitHub** (`softprops/action-gh-release@v3`، `generate_release_notes: true`): يُنشئ إصدار GitHub للوسم مع ملاحظات الإصدار المُولَّدة؛ ويُرفق GitHub أرشيفات المصدر فقط، ولا يُرفق ملف الحزمة ولا `SHA256SUMS`.
 
 وظيفة `publish` (بعد `package`):
 
-9. **طلب النشر**: يرسل `repository_dispatch` باسم `publish-package` إلى `orbitbits/packaging` (`package_type=arch`، والمستودع المصدر، ومعرّف التشغيل، واسم المُنتَج)، ويُصادَق عليه بالسر `ORBITBITS_PACKAGING_TOKEN`. لا تُوقَّع الحزمة ولا تُرفع هنا: يتحقق `orbitbits/packaging` منها، ويوقّعها بمفتاح OrbitBits، وينشرها في مستودع pacman باسم `orbitbits`.
+10. **طلب النشر**: يرسل `repository_dispatch` باسم `publish-package` إلى `orbitbits/packaging` (`package_type=arch`، والمستودع المصدر، ومعرّف التشغيل، واسم المُنتَج)، ويُصادَق عليه بالسر `ORBITBITS_PACKAGING_TOKEN`. لا تُوقَّع الحزمة ولا تُرفع هنا: يتحقق `orbitbits/packaging` منها، ويوقّعها بمفتاح OrbitBits، وينشرها في مستودع pacman باسم `orbitbits`.
 
 ## المجاميع الاختبارية والأسرار
 

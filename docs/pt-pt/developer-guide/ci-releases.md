@@ -66,10 +66,11 @@ Job `package`:
 7. **Checksums**: grava `SHA256SUMS` ao lado do pacote.
 8. **Carregamento do artefacto** (`upload-artifact@v7`, `retention-days: 1`, pacote +
    `SHA256SUMS`, `if-no-files-found: error`).
+9. **Criar release no GitHub** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): cria a release no GitHub para a etiqueta, com notas de lançamento geradas; o GitHub anexa apenas os arquivos de origem. Não se anexam o pacote nem o `SHA256SUMS`.
 
 Job `publish` (depois de `package`):
 
-9. **Pedido de publicação**: envia um `repository_dispatch` `publish-package`
+10. **Pedido de publicação**: envia um `repository_dispatch` `publish-package`
     para `orbitbits/packaging` (`package_type=arch`, o repositório de origem, o ID
     da execução e o nome do artefacto), autenticado com o segredo
     `ORBITBITS_PACKAGING_TOKEN`. O pacote não é assinado nem enviado aqui:

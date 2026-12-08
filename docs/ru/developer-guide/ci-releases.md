@@ -47,10 +47,11 @@ description: Валидация, непрерывная интеграция, к
 6. **namcap** для пакета.
 7. **Контрольные суммы**: записывает `SHA256SUMS` рядом с пакетом.
 8. **Загрузка артефакта** (`upload-artifact@v7`, `retention-days: 1`, пакет + `SHA256SUMS`, `if-no-files-found: error`).
+9. **Создание релиза GitHub** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): создаёт релиз GitHub для тега со сгенерированными примечаниями; GitHub прикрепляет только архивы исходного кода. Файл пакета и `SHA256SUMS` не прикрепляются.
 
 Задача `publish` (после `package`):
 
-9. **Запрос публикации**: отправляет `repository_dispatch` `publish-package` в `orbitbits/packaging` (`package_type=arch`, исходный репозиторий, ID запуска и имя артефакта), аутентифицируясь секретом `ORBITBITS_PACKAGING_TOKEN`. Пакет здесь не подписывается и не загружается: `orbitbits/packaging` проверяет его, подписывает ключом OrbitBits и публикует в репозиторий pacman `orbitbits`.
+10. **Запрос публикации**: отправляет `repository_dispatch` `publish-package` в `orbitbits/packaging` (`package_type=arch`, исходный репозиторий, ID запуска и имя артефакта), аутентифицируясь секретом `ORBITBITS_PACKAGING_TOKEN`. Пакет здесь не подписывается и не загружается: `orbitbits/packaging` проверяет его, подписывает ключом OrbitBits и публикует в репозиторий pacman `orbitbits`.
 
 ## Контрольные суммы и секреты
 

@@ -52,10 +52,11 @@ Trabajo `package`:
 6. **namcap** sobre el paquete.
 7. **Sumas de verificación**: escribe `SHA256SUMS` junto al paquete.
 8. **Subir artefacto** (`upload-artifact@v7`, `retention-days: 1`, paquete + `SHA256SUMS`, `if-no-files-found: error`).
+9. **Crear lanzamiento de GitHub** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): crea el lanzamiento de GitHub para la etiqueta con notas generadas; GitHub adjunta solo los archivos de código fuente. No se adjunta el paquete ni `SHA256SUMS`.
 
 Trabajo `publish` (después de `package`):
 
-9. **Solicitar publicación**: envía un `repository_dispatch` `publish-package` a `orbitbits/packaging` (`package_type=arch`, el repositorio de origen, el ID de ejecución y el nombre del artefacto), autenticado con el secreto `ORBITBITS_PACKAGING_TOKEN`. El paquete no se firma ni se sube aquí: `orbitbits/packaging` lo valida, lo firma con la clave de OrbitBits y lo publica en el repositorio pacman `orbitbits`.
+10. **Solicitar publicación**: envía un `repository_dispatch` `publish-package` a `orbitbits/packaging` (`package_type=arch`, el repositorio de origen, el ID de ejecución y el nombre del artefacto), autenticado con el secreto `ORBITBITS_PACKAGING_TOKEN`. El paquete no se firma ni se sube aquí: `orbitbits/packaging` lo valida, lo firma con la clave de OrbitBits y lo publica en el repositorio pacman `orbitbits`.
 
 ## Sumas de verificación y secretos
 

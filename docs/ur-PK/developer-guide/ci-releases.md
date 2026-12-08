@@ -46,10 +46,11 @@ description: توثیق، مسلسل انضمام، چیکسم، اور ریلی
 6. پیکج پر **namcap**۔
 7. **چیکسم**: پیکج کے ساتھ `SHA256SUMS` لکھتا ہے۔
 8. **آرٹیفیکٹ اپلوڈ** (`upload-artifact@v7`، `retention-days: 1`، پیکج + `SHA256SUMS`، `if-no-files-found: error`)۔
+9. **GitHub ریلیز بنائیں** (`softprops/action-gh-release@v3`، `generate_release_notes: true`): ٹیگ کے لیے خودکار طور پر بنائے گئے ریلیز نوٹس کے ساتھ GitHub ریلیز بناتا ہے؛ GitHub صرف سورس آرکائیوز منسلک کرتا ہے۔ نہ پیکج فائل منسلک ہوتی ہے نہ `SHA256SUMS`۔
 
 جاب `publish` (`package` کے بعد):
 
-9. **اشاعت کی درخواست**: `orbitbits/packaging` کو `publish-package` repository dispatch بھیجتا ہے (`package_type=arch`، سورس ریپوزٹری، run ID اور آرٹیفیکٹ کا نام)، جو `ORBITBITS_PACKAGING_TOKEN` سیکرٹ سے توثیق کیا جاتا ہے۔ پیکج یہاں نہ دستخط ہوتا ہے نہ اپلوڈ: `orbitbits/packaging` اسے توثیق کرتا ہے، OrbitBits کی کلید سے دستخط کرتا ہے اور pacman ریپوزٹری `orbitbits` میں شائع کرتا ہے۔
+10. **اشاعت کی درخواست**: `orbitbits/packaging` کو `publish-package` repository dispatch بھیجتا ہے (`package_type=arch`، سورس ریپوزٹری، run ID اور آرٹیفیکٹ کا نام)، جو `ORBITBITS_PACKAGING_TOKEN` سیکرٹ سے توثیق کیا جاتا ہے۔ پیکج یہاں نہ دستخط ہوتا ہے نہ اپلوڈ: `orbitbits/packaging` اسے توثیق کرتا ہے، OrbitBits کی کلید سے دستخط کرتا ہے اور pacman ریپوزٹری `orbitbits` میں شائع کرتا ہے۔
 
 ## چیکسم اور سیکرٹس
 

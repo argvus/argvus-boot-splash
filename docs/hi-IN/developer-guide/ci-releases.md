@@ -47,10 +47,11 @@ description: मान्यता, सतत एकीकरण, चेकस�
 6. पैकेज पर **namcap**।
 7. **चेकसम**: पैकेज के साथ `SHA256SUMS` लिखता है।
 8. **आर्टिफ़ैक्ट अपलोड** (`upload-artifact@v7`, `retention-days: 1`, पैकेज + `SHA256SUMS`, `if-no-files-found: error`)।
+9. **GitHub Release बनाएँ** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): टैग के लिए स्वतः बने रिलीज़ नोट्स के साथ GitHub Release बनाता है; GitHub केवल स्रोत आर्काइव जोड़ता है। पैकेज फ़ाइल या `SHA256SUMS` नहीं जोड़ी जाती।
 
 जॉब `publish` (`package` के बाद):
 
-9. **प्रकाशन का अनुरोध**: `orbitbits/packaging` को `publish-package` repository dispatch भेजता है (`package_type=arch`, स्रोत रिपॉज़िटरी, run ID और आर्टिफ़ैक्ट का नाम), जो `ORBITBITS_PACKAGING_TOKEN` सीक्रेट से प्रमाणित होता है। यहाँ पैकेज पर न हस्ताक्षर होता है, न उसे अपलोड किया जाता है: `orbitbits/packaging` उसे सत्यापित करता है, OrbitBits की कुंजी से साइन करता है और pacman रिपॉज़िटरी `orbitbits` में प्रकाशित करता है।
+10. **प्रकाशन का अनुरोध**: `orbitbits/packaging` को `publish-package` repository dispatch भेजता है (`package_type=arch`, स्रोत रिपॉज़िटरी, run ID और आर्टिफ़ैक्ट का नाम), जो `ORBITBITS_PACKAGING_TOKEN` सीक्रेट से प्रमाणित होता है। यहाँ पैकेज पर न हस्ताक्षर होता है, न उसे अपलोड किया जाता है: `orbitbits/packaging` उसे सत्यापित करता है, OrbitBits की कुंजी से साइन करता है और pacman रिपॉज़िटरी `orbitbits` में प्रकाशित करता है।
 
 ## चेकसम और सीक्रेट्स
 

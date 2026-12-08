@@ -47,10 +47,11 @@ description: যাচাইকরণ, ক্রমাগত ইন্টিগ�
 6. প্যাকেজে **namcap**।
 7. **চেকসাম**: প্যাকেজের পাশে `SHA256SUMS` লেখে।
 8. **আর্টিফ্যাক্ট আপলোড** (`upload-artifact@v7`, `retention-days: 1`, প্যাকেজ + `SHA256SUMS`, `if-no-files-found: error`)।
+9. **GitHub Release তৈরি** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): ট্যাগের জন্য স্বয়ংক্রিয়ভাবে তৈরি রিলিজ নোট সহ GitHub Release তৈরি করে; GitHub শুধু সোর্স আর্কাইভ যুক্ত করে। প্যাকেজ ফাইল বা `SHA256SUMS` যুক্ত হয় না।
 
 জব `publish` (`package`-এর পরে):
 
-9. **প্রকাশের অনুরোধ**: `orbitbits/packaging`-এ `publish-package` repository dispatch পাঠায় (`package_type=arch`, উৎস রিপোজিটরি, run ID এবং আর্টিফ্যাক্টের নাম), `ORBITBITS_PACKAGING_TOKEN` সিক্রেট দিয়ে প্রমাণীকৃত। এখানে প্যাকেজ সাইন বা আপলোড হয় না: `orbitbits/packaging` যাচাই করে, OrbitBits কী দিয়ে সাইন করে এবং pacman রিপোজিটরি `orbitbits`-এ প্রকাশ করে।
+10. **প্রকাশের অনুরোধ**: `orbitbits/packaging`-এ `publish-package` repository dispatch পাঠায় (`package_type=arch`, উৎস রিপোজিটরি, run ID এবং আর্টিফ্যাক্টের নাম), `ORBITBITS_PACKAGING_TOKEN` সিক্রেট দিয়ে প্রমাণীকৃত। এখানে প্যাকেজ সাইন বা আপলোড হয় না: `orbitbits/packaging` যাচাই করে, OrbitBits কী দিয়ে সাইন করে এবং pacman রিপোজিটরি `orbitbits`-এ প্রকাশ করে।
 
 ## চেকসাম এবং সিক্রেট
 

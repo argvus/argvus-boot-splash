@@ -47,10 +47,11 @@ Công việc `package`:
 6. **namcap** trên gói.
 7. **Checksum**: ghi `SHA256SUMS` cạnh gói.
 8. **Tải lên hiện vật** (`upload-artifact@v7`, `retention-days: 1`, gói + `SHA256SUMS`, `if-no-files-found: error`).
+9. **Tạo GitHub Release** (`softprops/action-gh-release@v3`, `generate_release_notes: true`): tạo GitHub Release cho thẻ với ghi chú phát hành được sinh tự động; GitHub chỉ đính kèm kho lưu trữ mã nguồn. Không đính kèm gói hay `SHA256SUMS`.
 
 Công việc `publish` (sau `package`):
 
-9. **Yêu cầu xuất bản**: gửi một repository dispatch `publish-package` tới `orbitbits/packaging` (`package_type=arch`, kho nguồn, ID lần chạy và tên hiện vật), xác thực bằng secret `ORBITBITS_PACKAGING_TOKEN`. Gói không được ký hay tải lên ở đây: `orbitbits/packaging` xác thực, ký bằng khóa OrbitBits và xuất bản vào kho pacman `orbitbits`.
+10. **Yêu cầu xuất bản**: gửi một repository dispatch `publish-package` tới `orbitbits/packaging` (`package_type=arch`, kho nguồn, ID lần chạy và tên hiện vật), xác thực bằng secret `ORBITBITS_PACKAGING_TOKEN`. Gói không được ký hay tải lên ở đây: `orbitbits/packaging` xác thực, ký bằng khóa OrbitBits và xuất bản vào kho pacman `orbitbits`.
 
 ## Checksum và secrets
 

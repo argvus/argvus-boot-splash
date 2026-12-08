@@ -44,10 +44,11 @@ description: 検証、継続的インテグレーション、チェックサム�
 6. パッケージに対して **namcap** を実行します。
 7. **チェックサム**: パッケージの隣に `SHA256SUMS` を書き出します。
 8. **アーティファクトのアップロード**（`upload-artifact@v7`、`retention-days: 1`、パッケージ + `SHA256SUMS`、`if-no-files-found: error`）。
+9. **GitHub Release の作成**（`softprops/action-gh-release@v3`、`generate_release_notes: true`）: タグに対して、自動生成されたリリースノート付きの GitHub Release を作成します。GitHub が添付するのはソースアーカイブだけで、パッケージファイルも `SHA256SUMS` も添付されません。
 
 ジョブ `publish`（`package` の後）:
 
-9. **公開の要求**: `publish-package` の repository dispatch を `orbitbits/packaging` に送信します（`package_type=arch`、ソースリポジトリ、実行 ID、アーティファクト名）。認証には `ORBITBITS_PACKAGING_TOKEN` シークレットを使います。ここではパッケージの署名もアップロードも行いません。`orbitbits/packaging` が検証し、OrbitBits の鍵で署名して、pacman リポジトリ `orbitbits` に公開します。
+10. **公開の要求**: `publish-package` の repository dispatch を `orbitbits/packaging` に送信します（`package_type=arch`、ソースリポジトリ、実行 ID、アーティファクト名）。認証には `ORBITBITS_PACKAGING_TOKEN` シークレットを使います。ここではパッケージの署名もアップロードも行いません。`orbitbits/packaging` が検証し、OrbitBits の鍵で署名して、pacman リポジトリ `orbitbits` に公開します。
 
 ## チェックサムとシークレット
 
