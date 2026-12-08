@@ -45,18 +45,17 @@ description: التحقق من الصحة، والتكامل المستمر، و
 5. **البناء** كمستخدم `builder` غير مميز: `updpkgsums` (يحل `sha256sums` الفعلي ويتحقق منه)، ثم `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. يبحث عن `.pkg.tar.zst` ويفشل إذا لم يوجد.
 6. **namcap** على الحزمة.
 7. **المجاميع الاختبارية**: يكتب `SHA256SUMS` بجوار الحزمة.
-8. **رفع المُنتَج** (`upload-artifact@v7`، `retention-days: 7`، الحزمة + `SHA256SUMS`، `if-no-files-found: error`).
-9. **إصدار GitHub**: `softprops/action-gh-release@v3` مع الملاحظات المُولَّدة تلقائياً والحزمة + `SHA256SUMS` كملفات مرفقة.
+8. **رفع المُنتَج** (`upload-artifact@v7`، `retention-days: 1`، الحزمة + `SHA256SUMS`، `if-no-files-found: error`).
 
 وظيفة `publish` (بعد `package`):
 
-10. **طلب النشر**: يرسل `repository_dispatch` باسم `publish-package` إلى `orbitbits/packaging` (`package_type=arch`، والمستودع المصدر، ومعرّف التشغيل، واسم المُنتَج)، ويُصادَق عليه بالسر `ORBITBITS_PACKAGING_TOKEN`. لا تُوقَّع الحزمة ولا تُرفع هنا: يتحقق `orbitbits/packaging` منها، ويوقّعها بمفتاح OrbitBits، وينشرها في مستودع pacman باسم `orbitbits`.
+9. **طلب النشر**: يرسل `repository_dispatch` باسم `publish-package` إلى `orbitbits/packaging` (`package_type=arch`، والمستودع المصدر، ومعرّف التشغيل، واسم المُنتَج)، ويُصادَق عليه بالسر `ORBITBITS_PACKAGING_TOKEN`. لا تُوقَّع الحزمة ولا تُرفع هنا: يتحقق `orbitbits/packaging` منها، ويوقّعها بمفتاح OrbitBits، وينشرها في مستودع pacman باسم `orbitbits`.
 
 ## المجاميع الاختبارية والأسرار
 
 - لا يوجد `SKIP`: قيمة `sha256sums` هي دائماً ملخص فعلي، يُحسب وقت البناء (محلياً) أو عبر `updpkgsums` (CI الإصدار).
 - أبقِ `sha256sums=()` **فارغة** في المستودع.
-- إصدارات هذا المستودع غير موقّعة. يحتوي كل إصدار GitHub على `SHA256SUMS`، والحزم الموجودة في مستودع pacman الخاص بـ OrbitBits يوقّعها `orbitbits/packaging`.
+- إصدارات هذا المستودع غير موقّعة. لا يُرفق شيء بإصدار GitHub؛ يُنقل `SHA256SUMS` مع الحزمة فقط داخل مُنتَج سير العمل الذي يُحفظ يوماً واحداً ويُنزّله `orbitbits/packaging`. تُوقّع الحزم الموجودة في مستودع pacman الخاص بـ OrbitBits بواسطة `orbitbits/packaging`. هذا المستودع غير مفعّل بعد، لذلك لا تتوفر الحزمة في أي مكان آخر حتى يُفعَّل.
 
 في **Settings → Secrets and variables → Actions** للمستودع (أو كسر منظمة مشترك مع المستودعات الناشرة):
 

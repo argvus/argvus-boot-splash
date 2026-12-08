@@ -51,18 +51,17 @@ Job `package` :
 5. **Construire** en tant que `builder` non privilégié : `updpkgsums` (résout et valide le vrai `sha256sums`) puis `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. Localise le `.pkg.tar.zst` et échoue si aucun n'existe.
 6. **namcap** sur le paquet.
 7. **Sommes de contrôle** : écrit `SHA256SUMS` à côté du paquet.
-8. **Téléverser l'artefact** (`upload-artifact@v7`, `retention-days: 7`, paquet + `SHA256SUMS`, `if-no-files-found: error`).
-9. **Release GitHub** : `softprops/action-gh-release@v3` avec les notes générées et le paquet + `SHA256SUMS` comme ressources.
+8. **Téléverser l'artefact** (`upload-artifact@v7`, `retention-days: 1`, paquet + `SHA256SUMS`, `if-no-files-found: error`).
 
 Job `publish` (après `package`) :
 
-10. **Demander la publication** : envoie un `repository_dispatch` `publish-package` à `orbitbits/packaging` (`package_type=arch`, le dépôt source, l'ID d'exécution et le nom de l'artefact), authentifié avec le secret `ORBITBITS_PACKAGING_TOKEN`. Le paquet n'est ni signé ni envoyé ici : `orbitbits/packaging` le valide, le signe avec la clé OrbitBits et le publie dans le dépôt pacman `orbitbits`.
+9. **Demander la publication** : envoie un `repository_dispatch` `publish-package` à `orbitbits/packaging` (`package_type=arch`, le dépôt source, l'ID d'exécution et le nom de l'artefact), authentifié avec le secret `ORBITBITS_PACKAGING_TOKEN`. Le paquet n'est ni signé ni envoyé ici : `orbitbits/packaging` le valide, le signe avec la clé OrbitBits et le publie dans le dépôt pacman `orbitbits`.
 
 ## Sommes de contrôle et secrets
 
 - Il n'existe pas de `SKIP` : `sha256sums` est toujours un vrai condensé, calculé au moment du build (local) ou via `updpkgsums` (CI de release).
 - Gardez `sha256sums=()` **vide** dans le dépôt.
-- Les releases de ce dépôt ne sont pas signées. Chaque release GitHub contient `SHA256SUMS` ; les paquets du dépôt pacman OrbitBits sont signés par `orbitbits/packaging`.
+- Les releases de ce dépôt ne sont pas signées. Rien n'est joint à une release GitHub ; `SHA256SUMS` ne voyage avec le paquet que dans l'artefact de workflow conservé un jour, que `orbitbits/packaging` télécharge. Les paquets du dépôt pacman OrbitBits sont signés par `orbitbits/packaging`. Ce dépôt n'est pas encore en service ; d'ici là, le paquet n'est disponible nulle part ailleurs.
 
 Dans **Paramètres → Secrets et variables → Actions** du dépôt (ou comme secret d'organisation partagé avec les dépôts qui publient) :
 

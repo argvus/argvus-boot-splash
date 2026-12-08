@@ -46,18 +46,17 @@ description: Валидация, непрерывная интеграция, к
 5. **Сборка** от непривилегированного `builder`: `updpkgsums` (определяет и проверяет реальный `sha256sums`), затем `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. Находит `.pkg.tar.zst` и завершается ошибкой, если его нет.
 6. **namcap** для пакета.
 7. **Контрольные суммы**: записывает `SHA256SUMS` рядом с пакетом.
-8. **Загрузка артефакта** (`upload-artifact@v7`, `retention-days: 7`, пакет + `SHA256SUMS`, `if-no-files-found: error`).
-9. **Релиз GitHub**: `softprops/action-gh-release@v3` с автоматически созданными заметками и пакетом + `SHA256SUMS` в качестве вложений.
+8. **Загрузка артефакта** (`upload-artifact@v7`, `retention-days: 1`, пакет + `SHA256SUMS`, `if-no-files-found: error`).
 
 Задача `publish` (после `package`):
 
-10. **Запрос публикации**: отправляет `repository_dispatch` `publish-package` в `orbitbits/packaging` (`package_type=arch`, исходный репозиторий, ID запуска и имя артефакта), аутентифицируясь секретом `ORBITBITS_PACKAGING_TOKEN`. Пакет здесь не подписывается и не загружается: `orbitbits/packaging` проверяет его, подписывает ключом OrbitBits и публикует в репозиторий pacman `orbitbits`.
+9. **Запрос публикации**: отправляет `repository_dispatch` `publish-package` в `orbitbits/packaging` (`package_type=arch`, исходный репозиторий, ID запуска и имя артефакта), аутентифицируясь секретом `ORBITBITS_PACKAGING_TOKEN`. Пакет здесь не подписывается и не загружается: `orbitbits/packaging` проверяет его, подписывает ключом OrbitBits и публикует в репозиторий pacman `orbitbits`.
 
 ## Контрольные суммы и секреты
 
 - `SKIP` не используется: `sha256sums` всегда является реальным дайджестом, вычисленным при сборке (локально) или через `updpkgsums` (CI релиза).
 - Держите `sha256sums=()` **пустым** в репозитории.
-- Релизы этого репозитория не подписываются. Каждый релиз на GitHub содержит `SHA256SUMS`; пакеты в репозитории pacman OrbitBits подписываются `orbitbits/packaging`.
+- Релизы этого репозитория не подписываются. Ничего не прикрепляется к релизу GitHub; `SHA256SUMS` передаётся вместе с пакетом только в артефакте workflow, который хранится один день и загружается `orbitbits/packaging`. Пакеты в репозитории pacman OrbitBits подписываются `orbitbits/packaging`. Этот репозиторий ещё не запущен, поэтому до его запуска пакет нигде больше не доступен.
 
 В **Settings → Secrets and variables → Actions** репозитория (или как секрет организации, общий для публикующих репозиториев):
 

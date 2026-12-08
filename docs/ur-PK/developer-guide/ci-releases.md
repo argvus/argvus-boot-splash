@@ -45,18 +45,17 @@ description: توثیق، مسلسل انضمام، چیکسم، اور ریلی
 5. غیر مراعات یافتہ `builder` کے طور پر **بلڈ**: `updpkgsums` (اصل `sha256sums` حل اور توثیق کرتا ہے)، پھر `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`۔ `.pkg.tar.zst` تلاش کرتا ہے اور اگر موجود نہ ہو تو ناکام ہوتا ہے۔
 6. پیکج پر **namcap**۔
 7. **چیکسم**: پیکج کے ساتھ `SHA256SUMS` لکھتا ہے۔
-8. **آرٹیفیکٹ اپلوڈ** (`upload-artifact@v7`، `retention-days: 7`، پیکج + `SHA256SUMS`، `if-no-files-found: error`)۔
-9. **GitHub ریلیز**: `softprops/action-gh-release@v3` کے ذریعے خودکار نوٹس اور پیکج + `SHA256SUMS` اثاثوں کے طور پر۔
+8. **آرٹیفیکٹ اپلوڈ** (`upload-artifact@v7`، `retention-days: 1`، پیکج + `SHA256SUMS`، `if-no-files-found: error`)۔
 
 جاب `publish` (`package` کے بعد):
 
-10. **اشاعت کی درخواست**: `orbitbits/packaging` کو `publish-package` repository dispatch بھیجتا ہے (`package_type=arch`، سورس ریپوزٹری، run ID اور آرٹیفیکٹ کا نام)، جو `ORBITBITS_PACKAGING_TOKEN` سیکرٹ سے توثیق کیا جاتا ہے۔ پیکج یہاں نہ دستخط ہوتا ہے نہ اپلوڈ: `orbitbits/packaging` اسے توثیق کرتا ہے، OrbitBits کی کلید سے دستخط کرتا ہے اور pacman ریپوزٹری `orbitbits` میں شائع کرتا ہے۔
+9. **اشاعت کی درخواست**: `orbitbits/packaging` کو `publish-package` repository dispatch بھیجتا ہے (`package_type=arch`، سورس ریپوزٹری، run ID اور آرٹیفیکٹ کا نام)، جو `ORBITBITS_PACKAGING_TOKEN` سیکرٹ سے توثیق کیا جاتا ہے۔ پیکج یہاں نہ دستخط ہوتا ہے نہ اپلوڈ: `orbitbits/packaging` اسے توثیق کرتا ہے، OrbitBits کی کلید سے دستخط کرتا ہے اور pacman ریپوزٹری `orbitbits` میں شائع کرتا ہے۔
 
 ## چیکسم اور سیکرٹس
 
 - `SKIP` استعمال نہیں ہوتا: `sha256sums` ہمیشہ اصل ڈائجسٹ ہوتا ہے، جو بلڈ کے وقت (لوکل) یا `updpkgsums` (ریلیز CI) کے ذریعے حساب ہوتا ہے۔
 - ریپوزٹری میں `sha256sums=()` کو **خالی** رکھیں۔
-- اس ریپوزٹری کی ریلیزز پر دستخط نہیں ہوتے۔ ہر GitHub ریلیز میں `SHA256SUMS` شامل ہوتا ہے؛ OrbitBits pacman ریپوزٹری کے پیکج `orbitbits/packaging` دستخط کرتا ہے۔
+- اس ریپوزٹری کی ریلیزز پر دستخط نہیں ہوتے۔ کسی GitHub ریلیز کے ساتھ کچھ منسلک نہیں ہوتا؛ `SHA256SUMS` صرف ایک دن تک محفوظ رہنے والے ورک فلو آرٹیفیکٹ میں پیکج کے ساتھ جاتا ہے، جسے `orbitbits/packaging` ڈاؤن لوڈ کرتا ہے۔ OrbitBits pacman ریپوزٹری کے پیکج `orbitbits/packaging` دستخط کرتا ہے۔ یہ ریپوزٹری ابھی لائیو نہیں ہے، اس لیے تب تک پیکج کہیں اور دستیاب نہیں ہے۔
 
 ریپوزٹری کے **Settings → Secrets and variables → Actions** میں (یا شائع کرنے والی ریپوزٹریز کے ساتھ شیئر کیے گئے تنظیمی سیکرٹ کے طور پر):
 

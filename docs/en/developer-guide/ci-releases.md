@@ -63,14 +63,12 @@ Job `package`:
    Locates the `.pkg.tar.zst` and fails if none exists.
 6. **namcap** on the package.
 7. **Checksums**: writes `SHA256SUMS` next to the package.
-8. **Upload artifact** (`upload-artifact@v7`, `retention-days: 7`, package +
+8. **Upload artifact** (`upload-artifact@v7`, `retention-days: 1`, package +
    `SHA256SUMS`, `if-no-files-found: error`).
-9. **GitHub release**: `softprops/action-gh-release@v3` with generated notes
-   and the package + `SHA256SUMS` as assets.
 
 Job `publish` (after `package`):
 
-10. **Request publication**: sends a `publish-package` repository dispatch to
+9. **Request publication**: sends a `publish-package` repository dispatch to
     `orbitbits/packaging` (`package_type=arch`, the source repository, the run ID
     and the artifact name), authenticated with the `ORBITBITS_PACKAGING_TOKEN`
     secret. The package is not signed or pushed here: `orbitbits/packaging`
@@ -82,9 +80,7 @@ Job `publish` (after `package`):
 - There is no `SKIP`: `sha256sums` is always a real digest, computed at build
   time (local) or via `updpkgsums` (release CI).
 - Keep `sha256sums=()` **empty** in the repository.
-- Releases are not signed in this repository. Each GitHub Release carries
-  `SHA256SUMS`; packages in the OrbitBits pacman repository are signed by
-  `orbitbits/packaging`.
+- Releases are not signed in this repository. Nothing is attached to a GitHub Release: `SHA256SUMS` travels with the package only in the workflow artifact, kept for one day, that `orbitbits/packaging` downloads. Packages in the OrbitBits pacman repository are signed by `orbitbits/packaging`. That repository is not live yet, so until it is, the package is not available anywhere else.
 
 In **Settings → Secrets and variables → Actions** of the repository (or as an
 organization secret shared with the publishing repositories):

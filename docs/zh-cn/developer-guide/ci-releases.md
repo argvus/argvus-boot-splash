@@ -42,18 +42,17 @@ description: 验证、持续集成、校验和以及发布与公开工作流。
 5. 以非特权的 `builder` **构建**：先执行 `updpkgsums`（解析并验证真实的 `sha256sums`），再执行 `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`。查找 `.pkg.tar.zst`，若不存在则失败。
 6. 对软件包执行 **namcap**。
 7. **校验和**：在软件包旁边写入 `SHA256SUMS`。
-8. **上传制品**（`upload-artifact@v7`，`retention-days: 7`，软件包 + `SHA256SUMS`，`if-no-files-found: error`）。
-9. **GitHub 发布**：使用 `softprops/action-gh-release@v3`，以自动生成的说明和软件包 + `SHA256SUMS` 作为附件。
+8. **上传制品**（`upload-artifact@v7`，`retention-days: 1`，软件包 + `SHA256SUMS`，`if-no-files-found: error`）。
 
 任务 `publish`（在 `package` 之后）：
 
-10. **请求发布**：向 `orbitbits/packaging` 发送 `publish-package` 的 repository dispatch（`package_type=arch`、源仓库、运行 ID 和制品名称），使用 `ORBITBITS_PACKAGING_TOKEN` 密钥进行认证。此处不对软件包签名，也不上传它：`orbitbits/packaging` 会验证它，使用 OrbitBits 密钥签名，并发布到 pacman 仓库 `orbitbits`。
+9. **请求发布**：向 `orbitbits/packaging` 发送 `publish-package` 的 repository dispatch（`package_type=arch`、源仓库、运行 ID 和制品名称），使用 `ORBITBITS_PACKAGING_TOKEN` 密钥进行认证。此处不对软件包签名，也不上传它：`orbitbits/packaging` 会验证它，使用 OrbitBits 密钥签名，并发布到 pacman 仓库 `orbitbits`。
 
 ## 校验和与密钥
 
 - 不使用 `SKIP`：`sha256sums` 始终是真实摘要，在构建时（本地）或通过 `updpkgsums`（发布 CI）计算。
 - 仓库中的 `sha256sums=()` 保持**为空**。
-- 本仓库的发布不做签名。每个 GitHub 发布都包含 `SHA256SUMS`；OrbitBits pacman 仓库中的软件包由 `orbitbits/packaging` 签名。
+- 本仓库的发布不做签名。不会向 GitHub 发布附加任何内容；`SHA256SUMS` 仅在保留一天的工作流制品中随软件包一起传递，由 `orbitbits/packaging` 下载。OrbitBits pacman 仓库中的软件包由 `orbitbits/packaging` 签名。该仓库尚未上线，在此之前软件包不在其他任何地方提供。
 
 在仓库的 **Settings → Secrets and variables → Actions** 中（或作为与发布仓库共享的组织密钥）：
 

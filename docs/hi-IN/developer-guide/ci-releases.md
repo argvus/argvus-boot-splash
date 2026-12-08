@@ -46,18 +46,17 @@ description: मान्यता, सतत एकीकरण, चेकस�
 5. अविशेषाधिकृत `builder` के रूप में **बिल्ड**: `updpkgsums` (वास्तविक `sha256sums` हल और सत्यापित करता है), फिर `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`। `.pkg.tar.zst` खोजता है और न मिलने पर विफल होता है।
 6. पैकेज पर **namcap**।
 7. **चेकसम**: पैकेज के साथ `SHA256SUMS` लिखता है।
-8. **आर्टिफ़ैक्ट अपलोड** (`upload-artifact@v7`, `retention-days: 7`, पैकेज + `SHA256SUMS`, `if-no-files-found: error`)।
-9. **GitHub रिलीज़**: `softprops/action-gh-release@v3` के साथ स्वतः बने नोट्स और पैकेज + `SHA256SUMS` एसेट के रूप में।
+8. **आर्टिफ़ैक्ट अपलोड** (`upload-artifact@v7`, `retention-days: 1`, पैकेज + `SHA256SUMS`, `if-no-files-found: error`)।
 
 जॉब `publish` (`package` के बाद):
 
-10. **प्रकाशन का अनुरोध**: `orbitbits/packaging` को `publish-package` repository dispatch भेजता है (`package_type=arch`, स्रोत रिपॉज़िटरी, run ID और आर्टिफ़ैक्ट का नाम), जो `ORBITBITS_PACKAGING_TOKEN` सीक्रेट से प्रमाणित होता है। यहाँ पैकेज पर न हस्ताक्षर होता है, न उसे अपलोड किया जाता है: `orbitbits/packaging` उसे सत्यापित करता है, OrbitBits की कुंजी से साइन करता है और pacman रिपॉज़िटरी `orbitbits` में प्रकाशित करता है।
+9. **प्रकाशन का अनुरोध**: `orbitbits/packaging` को `publish-package` repository dispatch भेजता है (`package_type=arch`, स्रोत रिपॉज़िटरी, run ID और आर्टिफ़ैक्ट का नाम), जो `ORBITBITS_PACKAGING_TOKEN` सीक्रेट से प्रमाणित होता है। यहाँ पैकेज पर न हस्ताक्षर होता है, न उसे अपलोड किया जाता है: `orbitbits/packaging` उसे सत्यापित करता है, OrbitBits की कुंजी से साइन करता है और pacman रिपॉज़िटरी `orbitbits` में प्रकाशित करता है।
 
 ## चेकसम और सीक्रेट्स
 
 - कोई `SKIP` नहीं है: `sha256sums` हमेशा वास्तविक डाइजेस्ट होता है, जिसकी गणना बिल्ड के समय (लोकल) या `updpkgsums` (रिलीज़ CI) से होती है।
 - रिपॉज़िटरी में `sha256sums=()` **खाली** रखें।
-- इस रिपॉज़िटरी की रिलीज़ पर हस्ताक्षर नहीं होते। हर GitHub रिलीज़ में `SHA256SUMS` होता है; OrbitBits pacman रिपॉज़िटरी के पैकेज `orbitbits/packaging` साइन करता है।
+- इस रिपॉज़िटरी की रिलीज़ पर हस्ताक्षर नहीं होते। किसी GitHub रिलीज़ से कुछ भी जुड़ा नहीं होता; `SHA256SUMS` केवल एक दिन तक रहने वाले वर्कफ़्लो आर्टिफ़ैक्ट में पैकेज के साथ जाता है, जिसे `orbitbits/packaging` डाउनलोड करता है। OrbitBits pacman रिपॉज़िटरी के पैकेज `orbitbits/packaging` साइन करता है। यह रिपॉज़िटरी अभी लाइव नहीं है, इसलिए तब तक पैकेज और कहीं उपलब्ध नहीं है।
 
 रिपॉज़िटरी में **Settings → Secrets and variables → Actions** के अंतर्गत (या प्रकाशित करने वाली रिपॉज़िटरी के साथ साझा संगठन सीक्रेट के रूप में):
 

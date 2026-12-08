@@ -48,18 +48,17 @@ Job `package`:
 5. **Erstellen** als unprivilegierter `builder`: `updpkgsums` (löst das echte `sha256sums` auf und validiert es), dann `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. Findet die `.pkg.tar.zst` und schlägt fehl, wenn keine existiert.
 6. **namcap** auf dem Paket.
 7. **Prüfsummen**: schreibt `SHA256SUMS` neben das Paket.
-8. **Artefakt hochladen** (`upload-artifact@v7`, `retention-days: 7`, Paket + `SHA256SUMS`, `if-no-files-found: error`).
-9. **GitHub-Release**: `softprops/action-gh-release@v3` mit generierten Notizen und Paket + `SHA256SUMS` als Assets.
+8. **Artefakt hochladen** (`upload-artifact@v7`, `retention-days: 1`, Paket + `SHA256SUMS`, `if-no-files-found: error`).
 
 Job `publish` (nach `package`):
 
-10. **Veröffentlichung anfordern**: sendet einen `publish-package`-Repository-Dispatch an `orbitbits/packaging` (`package_type=arch`, das Quell-Repository, die Run-ID und den Artefaktnamen), authentifiziert mit dem Secret `ORBITBITS_PACKAGING_TOKEN`. Das Paket wird hier weder signiert noch hochgeladen: `orbitbits/packaging` prüft es, signiert es mit dem OrbitBits-Schlüssel und veröffentlicht es im pacman-Repository `orbitbits`.
+9. **Veröffentlichung anfordern**: sendet einen `publish-package`-Repository-Dispatch an `orbitbits/packaging` (`package_type=arch`, das Quell-Repository, die Run-ID und den Artefaktnamen), authentifiziert mit dem Secret `ORBITBITS_PACKAGING_TOKEN`. Das Paket wird hier weder signiert noch hochgeladen: `orbitbits/packaging` prüft es, signiert es mit dem OrbitBits-Schlüssel und veröffentlicht es im pacman-Repository `orbitbits`.
 
 ## Prüfsummen und Geheimnisse
 
 - Es gibt keinen `SKIP`: `sha256sums` ist immer ein echter Digest, berechnet zur Build-Zeit (lokal) oder über `updpkgsums` (Release-CI).
 - Halte `sha256sums=()` **leer** im Repository.
-- Veröffentlichungen in diesem Repository werden nicht signiert. Jedes GitHub-Release enthält `SHA256SUMS`; Pakete im OrbitBits-pacman-Repository werden von `orbitbits/packaging` signiert.
+- Veröffentlichungen in diesem Repository werden nicht signiert. Es wird nichts an ein GitHub-Release angehängt; `SHA256SUMS` wird nur zusammen mit dem Paket im eintägig aufbewahrten Workflow-Artefakt übertragen, das `orbitbits/packaging` herunterlädt. Pakete im OrbitBits-pacman-Repository werden von `orbitbits/packaging` signiert. Dieses Repository ist noch nicht live; bis dahin ist das Paket nirgendwo sonst verfügbar.
 
 In **Einstellungen → Secrets und Variablen → Actions** des Repositories (oder als Organisations-Secret, das mit den veröffentlichenden Repositories geteilt wird):
 

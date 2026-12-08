@@ -46,18 +46,17 @@ Paket için bkz. [paketleme](/docs/argvus-boot-splash/developer-guide/packaging/
 5. Ayrıcalıksız `builder` olarak **derler**: `updpkgsums` (gerçek `sha256sums` değerini çözer ve doğrular), ardından `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. `.pkg.tar.zst` dosyasını arar ve yoksa başarısız olur.
 6. Pakette **namcap** çalıştırır.
 7. **Sağlama toplamları**: paketin yanına `SHA256SUMS` yazar.
-8. **Artefakt yükler** (`upload-artifact@v7`, `retention-days: 7`, paket + `SHA256SUMS`, `if-no-files-found: error`).
-9. **GitHub sürümü**: `softprops/action-gh-release@v3` ile, üretilen notlar ve paket + `SHA256SUMS` ek dosya olarak.
+8. **Artefakt yükler** (`upload-artifact@v7`, `retention-days: 1`, paket + `SHA256SUMS`, `if-no-files-found: error`).
 
 `publish` işi (`package` işinden sonra):
 
-10. **Yayımlama isteği**: `orbitbits/packaging` deposuna bir `publish-package` repository dispatch gönderir (`package_type=arch`, kaynak depo, çalıştırma kimliği ve artefakt adı) ve `ORBITBITS_PACKAGING_TOKEN` gizli anahtarı ile kimlik doğrular. Paket burada imzalanmaz veya yüklenmez: `orbitbits/packaging` doğrular, OrbitBits anahtarıyla imzalar ve `orbitbits` pacman deposuna yayımlar.
+9. **Yayımlama isteği**: `orbitbits/packaging` deposuna bir `publish-package` repository dispatch gönderir (`package_type=arch`, kaynak depo, çalıştırma kimliği ve artefakt adı) ve `ORBITBITS_PACKAGING_TOKEN` gizli anahtarı ile kimlik doğrular. Paket burada imzalanmaz veya yüklenmez: `orbitbits/packaging` doğrular, OrbitBits anahtarıyla imzalar ve `orbitbits` pacman deposuna yayımlar.
 
 ## Sağlama toplamları ve gizli anahtarlar
 
 - `SKIP` yoktur: `sha256sums` her zaman gerçek bir özettir ve derleme sırasında (yerel) veya `updpkgsums` ile (sürüm CI) hesaplanır.
 - Depoda `sha256sums=()` **boş** kalmalıdır.
-- Bu depodaki sürümler imzalanmaz. Her GitHub sürümü `SHA256SUMS` içerir; OrbitBits pacman deposundaki paketler `orbitbits/packaging` tarafından imzalanır.
+- Bu depodaki sürümler imzalanmaz. Bir GitHub sürümüne hiçbir şey eklenmez; `SHA256SUMS` yalnızca bir gün saklanan ve `orbitbits/packaging` tarafından indirilen iş akışı artefaktında paketle birlikte taşınır. OrbitBits pacman deposundaki paketler `orbitbits/packaging` tarafından imzalanır. Bu depo henüz yayında değil; o zamana kadar paket başka hiçbir yerde kullanılabilir değildir.
 
 Depodaki **Settings → Secrets and variables → Actions** bölümünde (veya yayımlayan depolarla paylaşılan bir kuruluş gizli anahtarı olarak):
 

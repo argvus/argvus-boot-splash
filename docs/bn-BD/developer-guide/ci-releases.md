@@ -46,18 +46,17 @@ description: যাচাইকরণ, ক্রমাগত ইন্টিগ�
 5. অপ্রিভিলেজড `builder` হিসেবে **বিল্ড**: `updpkgsums` (প্রকৃত `sha256sums` নির্ধারণ ও যাচাই), তারপর `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`। `.pkg.tar.zst` খোঁজে এবং না থাকলে ব্যর্থ হয়।
 6. প্যাকেজে **namcap**।
 7. **চেকসাম**: প্যাকেজের পাশে `SHA256SUMS` লেখে।
-8. **আর্টিফ্যাক্ট আপলোড** (`upload-artifact@v7`, `retention-days: 7`, প্যাকেজ + `SHA256SUMS`, `if-no-files-found: error`)।
-9. **GitHub রিলিজ**: `softprops/action-gh-release@v3` দিয়ে স্বয়ংক্রিয় নোট এবং প্যাকেজ + `SHA256SUMS` অ্যাসেট হিসেবে।
+8. **আর্টিফ্যাক্ট আপলোড** (`upload-artifact@v7`, `retention-days: 1`, প্যাকেজ + `SHA256SUMS`, `if-no-files-found: error`)।
 
 জব `publish` (`package`-এর পরে):
 
-10. **প্রকাশের অনুরোধ**: `orbitbits/packaging`-এ `publish-package` repository dispatch পাঠায় (`package_type=arch`, উৎস রিপোজিটরি, run ID এবং আর্টিফ্যাক্টের নাম), `ORBITBITS_PACKAGING_TOKEN` সিক্রেট দিয়ে প্রমাণীকৃত। এখানে প্যাকেজ সাইন বা আপলোড হয় না: `orbitbits/packaging` যাচাই করে, OrbitBits কী দিয়ে সাইন করে এবং pacman রিপোজিটরি `orbitbits`-এ প্রকাশ করে।
+9. **প্রকাশের অনুরোধ**: `orbitbits/packaging`-এ `publish-package` repository dispatch পাঠায় (`package_type=arch`, উৎস রিপোজিটরি, run ID এবং আর্টিফ্যাক্টের নাম), `ORBITBITS_PACKAGING_TOKEN` সিক্রেট দিয়ে প্রমাণীকৃত। এখানে প্যাকেজ সাইন বা আপলোড হয় না: `orbitbits/packaging` যাচাই করে, OrbitBits কী দিয়ে সাইন করে এবং pacman রিপোজিটরি `orbitbits`-এ প্রকাশ করে।
 
 ## চেকসাম এবং সিক্রেট
 
 - `SKIP` নেই: `sha256sums` সবসময় প্রকৃত ডাইজেস্ট, যা বিল্ডের সময় (লোকাল) অথবা `updpkgsums` (রিলিজ CI) দিয়ে গণনা করা হয়।
 - রিপোজিটরিতে `sha256sums=()` **খালি** রাখুন।
-- এই রিপোজিটরির রিলিজগুলো সাইন করা হয় না। প্রতিটি GitHub রিলিজে `SHA256SUMS` থাকে; OrbitBits pacman রিপোজিটরির প্যাকেজ `orbitbits/packaging` সাইন করে।
+- এই রিপোজিটরির রিলিজগুলো সাইন করা হয় না। কোনো GitHub রিলিজে কিছু সংযুক্ত করা হয় না; `SHA256SUMS` শুধু একদিন সংরক্ষিত ওয়ার্কফ্লো আর্টিফ্যাক্টে প্যাকেজের সাথে যায়, যা `orbitbits/packaging` ডাউনলোড করে। OrbitBits pacman রিপোজিটরির প্যাকেজ `orbitbits/packaging` সাইন করে। এই রিপোজিটরি এখনও চালু হয়নি, তাই এটি চালু না হওয়া পর্যন্ত প্যাকেজটি আর কোথাও পাওয়া যায় না।
 
 রিপোজিটরির **Settings → Secrets and variables → Actions**-এ (অথবা প্রকাশকারী রিপোজিটরির সাথে শেয়ার করা সংস্থার সিক্রেট হিসেবে):
 

@@ -44,18 +44,17 @@ description: 검증, 지속적인 통합, 체크섬 및 릴리스와 게시 워�
 5. 권한 없는 `builder`로 **빌드**합니다: `updpkgsums` (실제 `sha256sums`를 해석하고 검증) 후 `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. `.pkg.tar.zst`를 찾고, 없으면 실패합니다.
 6. 패키지에 대해 **namcap**을 실행합니다.
 7. **체크섬**: 패키지 옆에 `SHA256SUMS`를 작성합니다.
-8. **아티팩트 업로드** (`upload-artifact@v7`, `retention-days: 7`, 패키지 + `SHA256SUMS`, `if-no-files-found: error`).
-9. **GitHub 릴리스**: `softprops/action-gh-release@v3`로 생성된 노트와 패키지 + `SHA256SUMS`를 자산으로 게시합니다.
+8. **아티팩트 업로드** (`upload-artifact@v7`, `retention-days: 1`, 패키지 + `SHA256SUMS`, `if-no-files-found: error`).
 
 작업 `publish` (`package` 이후):
 
-10. **게시 요청**: `publish-package` repository dispatch를 `orbitbits/packaging`에 보냅니다 (`package_type=arch`, 소스 저장소, 실행 ID, 아티팩트 이름). 인증에는 `ORBITBITS_PACKAGING_TOKEN` 시크릿을 사용합니다. 여기서는 패키지에 서명하거나 업로드하지 않습니다. `orbitbits/packaging`이 검증하고, OrbitBits 키로 서명한 뒤 pacman 저장소 `orbitbits`에 게시합니다.
+9. **게시 요청**: `publish-package` repository dispatch를 `orbitbits/packaging`에 보냅니다 (`package_type=arch`, 소스 저장소, 실행 ID, 아티팩트 이름). 인증에는 `ORBITBITS_PACKAGING_TOKEN` 시크릿을 사용합니다. 여기서는 패키지에 서명하거나 업로드하지 않습니다. `orbitbits/packaging`이 검증하고, OrbitBits 키로 서명한 뒤 pacman 저장소 `orbitbits`에 게시합니다.
 
 ## 체크섬과 시크릿
 
 - `SKIP`은 없습니다: `sha256sums`는 항상 실제 다이제스트이며, 빌드 시(로컬) 또는 `updpkgsums`(릴리스 CI)로 계산됩니다.
 - 저장소의 `sha256sums=()`는 **비워 둡니다**.
-- 이 저장소의 릴리스는 서명되지 않습니다. 각 GitHub 릴리스에는 `SHA256SUMS`가 포함되며, OrbitBits pacman 저장소의 패키지는 `orbitbits/packaging`이 서명합니다.
+- 이 저장소의 릴리스는 서명되지 않습니다. GitHub 릴리스에는 아무것도 첨부되지 않으며, `SHA256SUMS`는 하루 동안만 보관되는 워크플로 아티팩트에서 패키지와 함께 `orbitbits/packaging`으로 전달됩니다. OrbitBits pacman 저장소의 패키지는 `orbitbits/packaging`이 서명합니다. 이 저장소는 아직 운영되지 않으므로, 그전까지 패키지는 다른 어디에서도 제공되지 않습니다.
 
 저장소의 **설정 → Secrets and variables → Actions**에서 (또는 게시하는 저장소와 공유하는 조직 시크릿으로):
 

@@ -43,18 +43,17 @@ description: 検証、継続的インテグレーション、チェックサム�
 5. 非特権の `builder` として**ビルド**します: `updpkgsums`（実際の `sha256sums` を解決して検証）、続いて `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`。`.pkg.tar.zst` を探し、存在しなければ失敗します。
 6. パッケージに対して **namcap** を実行します。
 7. **チェックサム**: パッケージの隣に `SHA256SUMS` を書き出します。
-8. **アーティファクトのアップロード**（`upload-artifact@v7`、`retention-days: 7`、パッケージ + `SHA256SUMS`、`if-no-files-found: error`）。
-9. **GitHub リリース**: `softprops/action-gh-release@v3` で、生成されたノートとパッケージ + `SHA256SUMS` をアセットとして作成します。
+8. **アーティファクトのアップロード**（`upload-artifact@v7`、`retention-days: 1`、パッケージ + `SHA256SUMS`、`if-no-files-found: error`）。
 
 ジョブ `publish`（`package` の後）:
 
-10. **公開の要求**: `publish-package` の repository dispatch を `orbitbits/packaging` に送信します（`package_type=arch`、ソースリポジトリ、実行 ID、アーティファクト名）。認証には `ORBITBITS_PACKAGING_TOKEN` シークレットを使います。ここではパッケージの署名もアップロードも行いません。`orbitbits/packaging` が検証し、OrbitBits の鍵で署名して、pacman リポジトリ `orbitbits` に公開します。
+9. **公開の要求**: `publish-package` の repository dispatch を `orbitbits/packaging` に送信します（`package_type=arch`、ソースリポジトリ、実行 ID、アーティファクト名）。認証には `ORBITBITS_PACKAGING_TOKEN` シークレットを使います。ここではパッケージの署名もアップロードも行いません。`orbitbits/packaging` が検証し、OrbitBits の鍵で署名して、pacman リポジトリ `orbitbits` に公開します。
 
 ## チェックサムとシークレット
 
 - `SKIP` はありません: `sha256sums` は常に実際のダイジェストであり、ビルド時（ローカル）または `updpkgsums`（リリース CI）で計算されます。
 - リポジトリ内の `sha256sums=()` は**空**のままにしてください。
-- このリポジトリのリリースは署名されません。各 GitHub リリースには `SHA256SUMS` が含まれます。OrbitBits の pacman リポジトリのパッケージは `orbitbits/packaging` が署名します。
+- このリポジトリのリリースは署名されません。GitHub リリースには何も添付されず、`SHA256SUMS` は 1 日だけ保持されるワークフローアーティファクトの中でパッケージと一緒に `orbitbits/packaging` へ渡されます。OrbitBits の pacman リポジトリのパッケージは `orbitbits/packaging` が署名します。このリポジトリはまだ稼働していないため、それまでパッケージはほかのどこにも存在しません。
 
 リポジトリの **Settings → Secrets and variables → Actions** で（または公開を行うリポジトリと共有する組織シークレットとして）:
 

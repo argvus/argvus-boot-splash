@@ -46,18 +46,17 @@ Pekerjaan `package`:
 5. **Build** sebagai `builder` tanpa hak istimewa: `updpkgsums` (menyelesaikan dan memvalidasi `sha256sums` yang sebenarnya), lalu `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. Mencari `.pkg.tar.zst` dan gagal jika tidak ada.
 6. **namcap** pada paket.
 7. **Checksum**: menulis `SHA256SUMS` di sebelah paket.
-8. **Unggah artefak** (`upload-artifact@v7`, `retention-days: 7`, paket + `SHA256SUMS`, `if-no-files-found: error`).
-9. **Rilis GitHub**: `softprops/action-gh-release@v3` dengan catatan yang dibuat otomatis dan paket + `SHA256SUMS` sebagai aset.
+8. **Unggah artefak** (`upload-artifact@v7`, `retention-days: 1`, paket + `SHA256SUMS`, `if-no-files-found: error`).
 
 Pekerjaan `publish` (setelah `package`):
 
-10. **Minta publikasi**: mengirim repository dispatch `publish-package` ke `orbitbits/packaging` (`package_type=arch`, repositori sumber, ID run, dan nama artefak), diautentikasi dengan secret `ORBITBITS_PACKAGING_TOKEN`. Paket tidak ditandatangani atau diunggah di sini: `orbitbits/packaging` memvalidasinya, menandatanganinya dengan kunci OrbitBits, dan mempublikasikannya ke repositori pacman `orbitbits`.
+9. **Minta publikasi**: mengirim repository dispatch `publish-package` ke `orbitbits/packaging` (`package_type=arch`, repositori sumber, ID run, dan nama artefak), diautentikasi dengan secret `ORBITBITS_PACKAGING_TOKEN`. Paket tidak ditandatangani atau diunggah di sini: `orbitbits/packaging` memvalidasinya, menandatanganinya dengan kunci OrbitBits, dan mempublikasikannya ke repositori pacman `orbitbits`.
 
 ## Checksum dan secret
 
 - Tidak ada `SKIP`: `sha256sums` selalu berupa ringkasan yang sebenarnya, dihitung saat build (lokal) atau melalui `updpkgsums` (CI rilis).
 - Biarkan `sha256sums=()` **kosong** di repositori.
-- Rilis di repositori ini tidak ditandatangani. Setiap rilis GitHub menyertakan `SHA256SUMS`; paket di repositori pacman OrbitBits ditandatangani oleh `orbitbits/packaging`.
+- Rilis di repositori ini tidak ditandatangani. Tidak ada yang dilampirkan ke rilis GitHub; `SHA256SUMS` hanya ikut bersama paket di artefak workflow yang disimpan selama satu hari dan diunduh oleh `orbitbits/packaging`. Paket di repositori pacman OrbitBits ditandatangani oleh `orbitbits/packaging`. Repositori itu belum aktif, jadi sampai aktif, paket tidak tersedia di tempat lain.
 
 Di **Settings → Secrets and variables → Actions** repositori (atau sebagai secret organisasi yang dibagikan dengan repositori yang mempublikasikan):
 

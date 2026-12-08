@@ -53,18 +53,17 @@ Job `package`:
 5. **Compila** come `builder` senza privilegi: `updpkgsums` (risolve e valida il `sha256sums` reale), poi `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. Individua il `.pkg.tar.zst` e fallisce se non esiste.
 6. **namcap** sul pacchetto.
 7. **Checksum**: scrive `SHA256SUMS` accanto al pacchetto.
-8. **Caricamento dell'artefatto** (`upload-artifact@v7`, `retention-days: 7`, pacchetto + `SHA256SUMS`, `if-no-files-found: error`).
-9. **Release GitHub**: `softprops/action-gh-release@v3` con note generate e pacchetto + `SHA256SUMS` come asset.
+8. **Caricamento dell'artefatto** (`upload-artifact@v7`, `retention-days: 1`, pacchetto + `SHA256SUMS`, `if-no-files-found: error`).
 
 Job `publish` (dopo `package`):
 
-10. **Richiesta di pubblicazione**: invia un `repository_dispatch` `publish-package` a `orbitbits/packaging` (`package_type=arch`, il repository di origine, l'ID di esecuzione e il nome dell'artefatto), autenticato con il segreto `ORBITBITS_PACKAGING_TOKEN`. Il pacchetto qui non viene né firmato né caricato: `orbitbits/packaging` lo valida, lo firma con la chiave OrbitBits e lo pubblica nel repository pacman `orbitbits`.
+9. **Richiesta di pubblicazione**: invia un `repository_dispatch` `publish-package` a `orbitbits/packaging` (`package_type=arch`, il repository di origine, l'ID di esecuzione e il nome dell'artefatto), autenticato con il segreto `ORBITBITS_PACKAGING_TOKEN`. Il pacchetto qui non viene né firmato né caricato: `orbitbits/packaging` lo valida, lo firma con la chiave OrbitBits e lo pubblica nel repository pacman `orbitbits`.
 
 ## Checksum e segreti
 
 - Non esiste un `SKIP`: `sha256sums` è sempre un digest reale, calcolato al momento della build (locale) o tramite `updpkgsums` (CI di rilascio).
 - Mantieni `sha256sums=()` **vuoto** nel repository.
-- I rilasci di questo repository non sono firmati. Ogni release GitHub include `SHA256SUMS`; i pacchetti del repository pacman OrbitBits sono firmati da `orbitbits/packaging`.
+- I rilasci di questo repository non sono firmati. Nulla viene allegato a una release GitHub; `SHA256SUMS` viaggia con il pacchetto solo nell'artefatto del workflow conservato per un giorno, scaricato da `orbitbits/packaging`. I pacchetti del repository pacman OrbitBits sono firmati da `orbitbits/packaging`. Il repository non è ancora attivo, quindi finché non lo sarà il pacchetto non è disponibile in nessun altro posto.
 
 In **Impostazioni → Secrets e variabili → Actions** del repository (o come segreto dell'organizzazione condiviso con i repository che pubblicano):
 

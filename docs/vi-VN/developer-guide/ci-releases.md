@@ -46,18 +46,17 @@ Công việc `package`:
 5. **Xây dựng** bằng `builder` không có đặc quyền: `updpkgsums` (phân giải và xác thực `sha256sums` thực), sau đó `makepkg --nodeps --noconfirm --needed --cleanbuild --clean --check`. Tìm `.pkg.tar.zst` và thất bại nếu không có.
 6. **namcap** trên gói.
 7. **Checksum**: ghi `SHA256SUMS` cạnh gói.
-8. **Tải lên hiện vật** (`upload-artifact@v7`, `retention-days: 7`, gói + `SHA256SUMS`, `if-no-files-found: error`).
-9. **Bản phát hành GitHub**: `softprops/action-gh-release@v3` với ghi chú được tạo tự động và gói + `SHA256SUMS` làm tài sản.
+8. **Tải lên hiện vật** (`upload-artifact@v7`, `retention-days: 1`, gói + `SHA256SUMS`, `if-no-files-found: error`).
 
 Công việc `publish` (sau `package`):
 
-10. **Yêu cầu xuất bản**: gửi một repository dispatch `publish-package` tới `orbitbits/packaging` (`package_type=arch`, kho nguồn, ID lần chạy và tên hiện vật), xác thực bằng secret `ORBITBITS_PACKAGING_TOKEN`. Gói không được ký hay tải lên ở đây: `orbitbits/packaging` xác thực, ký bằng khóa OrbitBits và xuất bản vào kho pacman `orbitbits`.
+9. **Yêu cầu xuất bản**: gửi một repository dispatch `publish-package` tới `orbitbits/packaging` (`package_type=arch`, kho nguồn, ID lần chạy và tên hiện vật), xác thực bằng secret `ORBITBITS_PACKAGING_TOKEN`. Gói không được ký hay tải lên ở đây: `orbitbits/packaging` xác thực, ký bằng khóa OrbitBits và xuất bản vào kho pacman `orbitbits`.
 
 ## Checksum và secrets
 
 - Không có `SKIP`: `sha256sums` luôn là một bản tóm tắt thực, được tính khi xây dựng (cục bộ) hoặc qua `updpkgsums` (CI phát hành).
 - Giữ `sha256sums=()` **trống** trong kho lưu trữ.
-- Các bản phát hành của kho này không được ký. Mỗi bản phát hành GitHub đều có `SHA256SUMS`; các gói trong kho pacman OrbitBits được `orbitbits/packaging` ký.
+- Các bản phát hành của kho này không được ký. Không có gì được đính kèm vào bản phát hành GitHub; `SHA256SUMS` chỉ đi cùng gói trong hiện vật workflow được giữ một ngày, do `orbitbits/packaging` tải về. Các gói trong kho pacman OrbitBits được `orbitbits/packaging` ký. Kho này chưa hoạt động, nên cho đến khi hoạt động, gói không có sẵn ở nơi nào khác.
 
 Trong **Settings → Secrets and variables → Actions** của kho lưu trữ (hoặc dưới dạng secret của tổ chức được chia sẻ với các kho xuất bản):
 
