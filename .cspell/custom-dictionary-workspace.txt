@@ -45,3 +45,13 @@ srcinfo
 mapfile
 orbitbits
 ORBITBITS
+checkdepends
+desenvolvedor
+documentação
+dracut
+estrutura
+guia
+mesma
+mkinitcpio
+português
+usuário

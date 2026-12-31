@@ -17,6 +17,23 @@
     "AUTHORS.md",
     "TODO.txt",
     "docs/pt-br",
-    "**/PKGBUILD*"
+    "**/PKGBUILD*",
+    "docs/ar/**",
+    "docs/bn-BD/**",
+    "docs/de/**",
+    "docs/es/**",
+    "docs/fr/**",
+    "docs/hi-IN/**",
+    "docs/id-ID/**",
+    "docs/it/**",
+    "docs/ja/**",
+    "docs/ko/**",
+    "docs/pt-br/**",
+    "docs/pt-pt/**",
+    "docs/ru/**",
+    "docs/tr-TR/**",
+    "docs/ur-PK/**",
+    "docs/vi-VN/**",
+    "docs/zh-cn/**"
   ]
 }
