@@ -89,6 +89,12 @@ Etiketlemeden önce:
 
 - `pkgver` içinde SemVer, `pkgrel` içinde sürüm sayısı.
 
+## GitLab CI
+
+`.gitlab-ci.yml`, GitLab projesi `orbitbits/packaging` içindeki `ci/gitlab/arch-package.yml` dosyasını dahil eder ve `pkgbuild_dir` değerini ayarlar. Birleştirme isteği `validate` (`make validate`) ve `spellcheck` işlerini çalıştırır. Varsayılan dala gönderme aynı iki işi elle çalıştırılan işler olarak sunar. `v*` etiketi `package` (doğrulama, derleme, `SHA256SUMS`; yapıt bir gün saklanır), `release` (GitLab sürümü) ve `publish` (`orbitbits/packaging` deposundan paketi yayımlamasını ister) işlerini çalıştırır. Bu depoda gizli anahtar gerekmez: `publish`, `CI_JOB_TOKEN` kullanır.
+
+GitLab ve GitHub birbirinden bağımsızdır: bir platformda sürüm yayımlamak için etiketi o platforma gönderin.
+
 ## Geliştirici sorun giderme
 
 **Kaynaklar alınırken sürüm başarısız oluyor.** `url` boş, `v*` etiketi eksik veya arşiv URL biçimi barındırıcıyla eşleşmiyor (GitHub ve GitLab tarball düzeni). İş akışı etiket desenini doğrular ve `url` boşsa erken başarısız olur.

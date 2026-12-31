@@ -94,6 +94,12 @@ Antes de etiquetar:
 
 - SemVer en `pkgver`, recuento de lanzamientos en `pkgrel`.
 
+## CI de GitLab
+
+`.gitlab-ci.yml` incluye `ci/gitlab/arch-package.yml` del proyecto de GitLab `orbitbits/packaging` y define `pkgbuild_dir`. Una solicitud de fusión ejecuta `validate` (`make validate`) y `spellcheck`. Un push a la rama por defecto ofrece los mismos dos trabajos como trabajos manuales. Una etiqueta `v*` ejecuta `package` (validación, compilación, `SHA256SUMS`; el artefacto se conserva un día), `release` (versión de GitLab) y `publish` (pide a `orbitbits/packaging` que publique el paquete). Este repositorio no necesita secretos: `publish` usa `CI_JOB_TOKEN`.
+
+GitLab y GitHub son independientes: para publicar en una plataforma, envía la etiqueta a esa plataforma.
+
 ## Solución de problemas del desarrollador
 
 **El lanzamiento falla en "Recuperar fuentes".** `url` vacío, falta la etiqueta `v*` o un formato de URL de archivo que no coincide con el host (diseño del tarball de GitHub vs. GitLab). El flujo de trabajo valida el patrón de la etiqueta y falla pronto con un `url` vacío.

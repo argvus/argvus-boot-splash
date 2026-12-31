@@ -122,6 +122,12 @@ Antes de criar a tag:
 
 - SemVer em `pkgver`, contagem de lançamentos em `pkgrel`.
 
+## CI do GitLab
+
+O `.gitlab-ci.yml` inclui `ci/gitlab/arch-package.yml` do projeto GitLab `orbitbits/packaging` e define `pkgbuild_dir`. Um pedido de integração executa `validate` (`make validate`) e `spellcheck`. Um envio para o ramo predefinido disponibiliza os mesmos dois trabalhos como trabalhos manuais. Uma etiqueta `v*` executa `package` (validação, compilação, `SHA256SUMS`; o artefacto fica disponível durante um dia), `release` (versão do GitLab) e `publish` (pede ao `orbitbits/packaging` que publique o pacote). Este repositório não precisa de segredos: o `publish` usa `CI_JOB_TOKEN`.
+
+O GitLab e o GitHub são independentes: para publicar numa plataforma, envie a etiqueta para essa plataforma.
+
 ## Resolução de problemas do programador
 
 **O lançamento falha em "Retrieving sources".** `url` vazio, tag `v*` em falta, ou

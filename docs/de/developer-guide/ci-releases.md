@@ -91,6 +91,12 @@ Vor dem Taggen:
 
 - SemVer in `pkgver`, Release-Zähler in `pkgrel`.
 
+## GitLab CI
+
+Die Pipeline steht in `.gitlab-ci.yml`. Sie bindet `ci/gitlab/arch-package.yml` aus dem GitLab-Projekt `orbitbits/packaging` ein und setzt `pkgbuild_dir`. Ein Merge Request startet `validate` (`make validate`) und `spellcheck`. Ein Push auf den Standardbranch bietet dieselben zwei Jobs als manuelle Jobs an. Ein Tag `v*` startet `package` (Prüfung, Build, `SHA256SUMS`; das Artefakt bleibt einen Tag erhalten), `release` (GitLab-Release) und `publish` (bittet `orbitbits/packaging`, das Paket zu veröffentlichen). Dieses Repository braucht kein Geheimnis: `publish` verwendet `CI_JOB_TOKEN`.
+
+GitLab und GitHub sind unabhängig: Um auf einer Plattform zu veröffentlichen, muss der Tag dort gepusht werden.
+
 ## Fehlerbehebung für Entwickler
 
 **Die Veröffentlichung schlägt bei „Quellen werden abgerufen“ fehl.** Leeres `url`, fehlendes `v*`-Tag oder ein Archiv-URL-Format, das nicht mit dem Host übereinstimmt (GitHub vs. GitLab-Tarball-Layout). Der Workflow prüft das Tag-Muster und bricht bei leerem `url` früh ab.

@@ -89,6 +89,12 @@ Trước khi gắn thẻ:
 
 - SemVer trong `pkgver`, số lần phát hành trong `pkgrel`.
 
+## GitLab CI
+
+`.gitlab-ci.yml` gồm tệp `ci/gitlab/arch-package.yml` từ dự án GitLab `orbitbits/packaging` và đặt `pkgbuild_dir`. Merge request chạy `validate` (`make validate`) và `spellcheck`. Đẩy lên nhánh mặc định sẽ hiển thị hai job này dưới dạng job thủ công. Thẻ `v*` chạy `package` (kiểm tra, build, `SHA256SUMS`; artifact được giữ một ngày), `release` (tạo release trên GitLab) và `publish` (yêu cầu `orbitbits/packaging` xuất bản gói). Kho này không cần secret: `publish` dùng `CI_JOB_TOKEN`.
+
+GitLab và GitHub độc lập: để phát hành trên một nền tảng, hãy đẩy thẻ lên nền tảng đó.
+
 ## Gỡ lỗi cho nhà phát triển
 
 **Phát hành thất bại ở bước “Retrieving sources”.** `url` trống, thiếu thẻ `v*`, hoặc định dạng URL lưu trữ không khớp với máy chủ (cấu trúc tarball của GitHub so với GitLab). Quy trình xác thực mẫu thẻ và thất bại sớm khi `url` trống.

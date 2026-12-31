@@ -86,6 +86,12 @@ GPG 鍵は不要です。シークレットが設定されていない場合、`
 
 - `pkgver` には SemVer、`pkgrel` にはリリース回数を使います。
 
+## GitLab CI
+
+`.gitlab-ci.yml` は GitLab プロジェクト `orbitbits/packaging` の `ci/gitlab/arch-package.yml` を読み込み、`pkgbuild_dir` を設定します。マージリクエストでは `validate`（`make validate`）と `spellcheck` が実行されます。既定のブランチへのプッシュでは、同じ 2 つのジョブが手動ジョブとして表示されます。`v*` タグでは `package`（検証、ビルド、`SHA256SUMS` の作成。アーティファクトは 1 日保持）、`release`（GitLab リリースの作成）、`publish`（`orbitbits/packaging` にパッケージの公開を依頼）が実行されます。このリポジトリにシークレットは不要です。`publish` は `CI_JOB_TOKEN` を使用します。
+
+GitLab と GitHub は独立しています。プラットフォームでリリースするには、そのプラットフォームにタグをプッシュします。
+
 ## 開発者向けトラブルシューティング
 
 **「Retrieving sources」でリリースが失敗する。** `url` が空、`v*` タグがない、またはアーカイブ URL の形式がホスト（GitHub と GitLab の tarball レイアウト）と一致しません。ワークフローはタグのパターンを検証し、`url` が空の場合は早期に失敗します。

@@ -89,6 +89,12 @@ GPG-ключ не нужен. Задача `publish` завершается ош
 
 - SemVer в `pkgver`, количество выпусков в `pkgrel`.
 
+## CI GitLab
+
+`.gitlab-ci.yml` подключает `ci/gitlab/arch-package.yml` из проекта GitLab `orbitbits/packaging` и задаёт `pkgbuild_dir`. Merge request запускает `validate` (`make validate`) и `spellcheck`. Push в ветку по умолчанию предлагает те же два задания как ручные. Тег `v*` запускает `package` (проверка, сборка, `SHA256SUMS`; артефакт хранится один день), `release` (релиз GitLab) и `publish` (просит `orbitbits/packaging` опубликовать пакет). Этому репозиторию секреты не нужны: `publish` использует `CI_JOB_TOKEN`.
+
+GitLab и GitHub независимы: чтобы выпустить релиз на платформе, отправьте на неё тег.
+
 ## Устранение неполадок для разработчиков
 
 **Релиз падает на шаге «Retrieving sources».** Пустой `url`, отсутствует тег `v*` или формат URL архива не соответствует хосту (структура tarball GitHub и GitLab). Рабочий процесс проверяет шаблон тега и рано завершается ошибкой при пустом `url`.

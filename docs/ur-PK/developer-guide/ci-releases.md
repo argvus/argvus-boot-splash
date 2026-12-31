@@ -88,6 +88,12 @@ GPG کلید درکار نہیں۔ اگر یہ سیکرٹ سیٹ نہ ہو تو 
 
 - `pkgver` میں SemVer، `pkgrel` میں ریلیز کی گنتی۔
 
+## GitLab CI
+
+`.gitlab-ci.yml` میں GitLab پروجیکٹ `orbitbits/packaging` کی فائل `ci/gitlab/arch-package.yml` شامل ہے اور `pkgbuild_dir` مقرر کیا گیا ہے۔ merge request پر `validate` (`make validate`) اور `spellcheck` چلتے ہیں۔ default branch پر push کرنے سے یہی دونوں jobs دستی jobs کے طور پر دستیاب ہوتے ہیں۔ `v*` tag پر `package` (تصدیق، build، `SHA256SUMS`؛ artifact ایک دن تک محفوظ رہتا ہے)، `release` (GitLab release) اور `publish` (`orbitbits/packaging` سے پیکج شائع کرنے کی درخواست) چلتے ہیں۔ اس repository کو کوئی secret درکار نہیں؛ `publish`، `CI_JOB_TOKEN` استعمال کرتا ہے۔
+
+GitLab اور GitHub آزاد ہیں: کسی بھی پلیٹ فارم پر release کے لیے اُس پر tag push کریں۔
+
 ## ڈویلپر ٹربل شوٹنگ
 
 **"Retrieving sources" کے مرحلے پر ریلیز ناکام۔** `url` خالی ہے، `v*` ٹیگ موجود نہیں، یا آرکائیو URL کا فارمیٹ ہوسٹ سے میل نہیں کھاتا (GitHub اور GitLab tarball کی ساخت)۔ ورک فلو ٹیگ پیٹرن کی توثیق کرتا ہے اور خالی `url` پر جلد ناکام ہوتا ہے۔

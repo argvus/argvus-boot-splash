@@ -89,6 +89,12 @@ Sebelum memberi tag:
 
 - SemVer di `pkgver`, jumlah rilis di `pkgrel`.
 
+## CI GitLab
+
+`.gitlab-ci.yml` menyertakan `ci/gitlab/arch-package.yml` dari proyek GitLab `orbitbits/packaging` dan mengatur `pkgbuild_dir`. Merge request menjalankan `validate` (`make validate`) dan `spellcheck`. Push ke cabang default menawarkan kedua job itu sebagai job manual. Tag `v*` menjalankan `package` (validasi, build, `SHA256SUMS`; artifact disimpan selama satu hari), `release` (rilis GitLab), dan `publish` (meminta `orbitbits/packaging` mempublikasikan paket). Repositori ini tidak memerlukan secret: `publish` memakai `CI_JOB_TOKEN`.
+
+GitLab dan GitHub berdiri sendiri: untuk merilis di suatu platform, dorong tag ke platform tersebut.
+
 ## Pemecahan masalah pengembang
 
 **Rilis gagal pada tahap "Retrieving sources".** `url` kosong, tag `v*` tidak ada, atau format URL arsip tidak sesuai dengan host (tata letak tarball GitHub vs GitLab). Alur kerja memvalidasi pola tag dan gagal lebih awal jika `url` kosong.

@@ -85,6 +85,12 @@ description: 验证、持续集成、校验和以及发布与公开工作流。
 
 - `pkgver` 使用 SemVer，`pkgrel` 记录发布次数。
 
+## GitLab CI
+
+`.gitlab-ci.yml` 引入 GitLab 项目 `orbitbits/packaging` 中的 `ci/gitlab/arch-package.yml`，并设置 `pkgbuild_dir`。合并请求会运行 `validate`（`make validate`）和 `spellcheck`。推送到默认分支时，这两个作业以手动作业的形式提供。`v*` 标签会运行 `package`（校验、构建、生成 `SHA256SUMS`，产物保留一天）、`release`（创建 GitLab 发布）和 `publish`（请求 `orbitbits/packaging` 发布软件包）。此仓库不需要密钥：`publish` 使用 `CI_JOB_TOKEN`。
+
+GitLab 与 GitHub 相互独立：要在某个平台发布，需向该平台推送标签。
+
 ## 开发者故障排除
 
 **发布在“检索源”时失败。** `url` 为空、缺少 `v*` 标签，或归档 URL 格式与主机不匹配（GitHub 与 GitLab 的 tarball 结构不同）。工作流会验证标签格式，并在 `url` 为空时尽早失败。

@@ -87,6 +87,12 @@ GPG 키는 필요하지 않습니다. 시크릿이 설정되지 않으면 `publi
 
 - `pkgver`에는 SemVer, `pkgrel`에는 릴리스 횟수.
 
+## GitLab CI
+
+`.gitlab-ci.yml`은 GitLab 프로젝트 `orbitbits/packaging`의 `ci/gitlab/arch-package.yml`을 포함하며 `pkgbuild_dir`을 설정합니다. 병합 요청은 `validate`(`make validate`)와 `spellcheck`을 실행합니다. 기본 브랜치에 푸시하면 같은 두 작업이 수동 작업으로 제공됩니다. `v*` 태그는 `package`(검증, 빌드, `SHA256SUMS` 작성, 아티팩트 1일 보관), `release`(GitLab 릴리스 생성), `publish`(`orbitbits/packaging`에 패키지 게시 요청)를 실행합니다. 이 저장소에는 시크릿이 필요하지 않으며, `publish`는 `CI_JOB_TOKEN`을 사용합니다.
+
+GitLab과 GitHub은 독립적입니다. 플랫폼에 릴리스하려면 해당 플랫폼에 태그를 푸시해야 합니다.
+
 ## 개발자 문제 해결
 
 **"소스 가져오는 중"에서 릴리스가 실패합니다.** `url`이 비어 있거나, `v*` 태그가 없거나, 아카이브 URL 형식이 호스트(GitHub와 GitLab tarball 구조)와 맞지 않습니다. 워크플로우는 태그 패턴을 검증하고 `url`이 비어 있으면 일찍 실패합니다.

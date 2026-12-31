@@ -120,6 +120,12 @@ Before tagging:
 
 - SemVer in `pkgver`, release count in `pkgrel`.
 
+## GitLab CI
+
+`.gitlab-ci.yml` includes `ci/gitlab/arch-package.yml` from the GitLab project `orbitbits/packaging` and sets `pkgbuild_dir`. A merge request runs `validate` (`make validate`) and `spellcheck`. A push to the default branch offers the same two jobs as manual jobs. A `v*` tag runs `package` (validation, build, `SHA256SUMS`, artifact kept one day), `release` (GitLab release) and `publish` (asks `orbitbits/packaging` to publish the package). No secret is needed in this repository: `publish` uses `CI_JOB_TOKEN`.
+
+GitLab and GitHub are independent: to release on a platform, push the tag to that platform.
+
 ## Developer troubleshooting
 
 **Release fails at "Retrieving sources".** Empty `url`, missing `v*` tag, or an

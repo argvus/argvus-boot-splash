@@ -88,6 +88,12 @@ description: التحقق من الصحة، والتكامل المستمر، و
 
 - SemVer في `pkgver`، وعدد الإصدارات في `pkgrel`.
 
+## GitLab CI
+
+يضمّ ملف `.gitlab-ci.yml` الملف `ci/gitlab/arch-package.yml` من مشروع GitLab `orbitbits/packaging` ويحدد `pkgbuild_dir`. يشغّل طلب الدمج الوظيفتين `validate` (`make validate`) و`spellcheck`. ويعرض الدفع إلى الفرع الافتراضي الوظيفتين نفسيهما كوظيفتين يدويتين. ويشغّل الوسم `v*` الوظائف `package` (التحقق والبناء و`SHA256SUMS`، ويُحفظ الناتج يومًا واحدًا) و`release` (إصدار GitLab) و`publish` (يطلب من `orbitbits/packaging` نشر الحزمة). لا يحتاج هذا المستودع إلى أي سر: تستخدم `publish` الرمز `CI_JOB_TOKEN`.
+
+GitLab وGitHub مستقلان: للإصدار على منصة، ادفع الوسم إلى تلك المنصة.
+
 ## استكشاف الأخطاء للمطورين
 
 **يفشل الإصدار عند "Retrieving sources".** `url` فارغ، أو وسم `v*` مفقود، أو تنسيق رابط الأرشيف لا يطابق المستضيف (بنية tarball في GitHub مقابل GitLab). يتحقق سير العمل من نمط الوسم ويفشل مبكراً إذا كان `url` فارغاً.
