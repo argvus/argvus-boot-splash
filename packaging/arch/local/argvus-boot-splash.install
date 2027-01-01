@@ -1,7 +1,4 @@
-post_install() {
-  echo "==> Setting Argvus as the default Plymouth theme..."
-  /usr/bin/plymouth-set-default-theme argvus
-
+rebuild_initramfs() {
   if command -v mkinitcpio >/dev/null 2>&1; then
     echo "==> Rebuilding initramfs with mkinitcpio..."
     /usr/bin/mkinitcpio -P
@@ -14,8 +11,18 @@ post_install() {
   fi
 }
 
+post_install() {
+  echo "==> Setting Argvus as the default Plymouth theme..."
+  /usr/bin/plymouth-set-default-theme argvus
+  rebuild_initramfs
+}
+
+# The user may have chosen another theme since the installation, so an upgrade
+# keeps the choice. The initramfs holds a copy of the files of the theme in use.
 post_upgrade() {
-  post_install
+  if [ "$(/usr/bin/plymouth-set-default-theme 2>/dev/null)" = argvus ]; then
+    rebuild_initramfs
+  fi
 }
 
 post_remove() {
