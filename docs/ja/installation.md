@@ -76,10 +76,12 @@ Plymouthは、`/etc/default/grub`で`GRUB_CMDLINE_LINUX`を使用して`splash`�
 
 ## インストーラーが行うこと
 
-インストールやアップグレードの後、パッケージのフックは自動的に実行されます：
+新規インストールの後、パッケージのフックは自動的に実行されます：
 
 1. `plymouth-set-default-theme argvus` — `argvus` を `/etc/plymouth/plymouthd.conf` に書き込みます。
 2. mkinitcpio が存在する場合は `mkinitcpio -P`、存在しない場合は `dracut --regenerate-all`。
+
+アップグレードでは、選択した Plymouth テーマが維持されるため、既定のテーマは変更されません。initramfs は `argvus` が有効なテーマの場合にのみ再構築されます。initramfs には使用中のテーマのファイルのコピーが含まれるためです。
 
 どちらのジェネレーターも見つからない場合、インストーラーは警告を表示し、initramfs を自分で再構築する必要があります。テーマの変更は initramfs が再生成された後にのみブート時に反映されます — このステップをスキップして再起動することが「スプラッシュが変更されなかった」最も一般的な原因です。
 

@@ -90,11 +90,15 @@ containing `splash`, and `quiet` gives the classic minimal-boot feel.
 
 ## What the installer does
 
-After install or upgrade, the package hooks run automatically:
+After a new installation, the package hooks run automatically:
 
 1. `plymouth-set-default-theme argvus` — writes `argvus` into
    `/etc/plymouth/plymouthd.conf`.
 2. `mkinitcpio -P` if mkinitcpio exists, otherwise `dracut --regenerate-all`.
+
+An upgrade keeps the Plymouth theme you chose, so it does not change the default
+theme. It rebuilds the initramfs only when `argvus` is the active theme, because
+the initramfs holds a copy of the files of the theme in use.
 
 If neither generator is found, the installer prints a warning and you must
 rebuild the initramfs yourself. A theme change only becomes visible at boot after

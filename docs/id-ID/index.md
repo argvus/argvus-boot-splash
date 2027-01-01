@@ -38,7 +38,7 @@ Untuk sistem berbasis Arch:
 sudo pacman -S argvus-boot-splash   # or: sudo pacman -U ./argvus-boot-splash-<version>-1-any.pkg.tar.zst
 ```
 
-Penginstal mengatur tema sebagai default dan secara otomatis menghasilkan ulang initramfs Anda.
+Pada instalasi baru, penginstal mengatur tema sebagai default dan secara otomatis menghasilkan ulang initramfs Anda. Peningkatan mempertahankan tema yang Anda pilih.
 
 ---
 

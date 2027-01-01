@@ -27,7 +27,7 @@ Arch:  ﻰﻠﻋ ﺓﺪﻤﺘﻌﻤﻟﺍ ﺔﻤﻈﻧﻷ﻿
 sudo pacman -S argvus-boot-splash   # or: sudo pacman -U ./argvus-boot-splash-<version>-1-any.pkg.tar.zst
 ```
 
-             .ﺎًﻴﺋﺎﻘﻠﺗ initramfs ءﺎﺸﻧﺇ ﺪﻴﻌﻳﻭ ﺔﻴﺿﺍﺮﺘﻓﺎﻛ ﺔﻤﺴﻟﺍ ﻦﻴﻴﻌﺘﺑ ﺖّﺒﺜﻤﻟﺍ ﻡﻮﻘﻳ
+يعيّن المثبّت السمة كافتراضية ويعيد إنشاء initramfs تلقائيًا عند التثبيت الجديد. تحافظ الترقية على السمة التي اخترتها.
 
 ---
 

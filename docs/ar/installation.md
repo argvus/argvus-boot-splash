@@ -85,38 +85,23 @@ sudo update-initramfs -u        # Debian/Ubuntu
 # or: sudo dracut --regenerate-all
 ```
 
-              `.sig` ﻊﻣ `/etc/default/grub` ﻲﻓ ﺙﻮﻤﻴﻠﺑ ﻦﻴﻜﻤﺗ ﺎًﻀﻳﺃ ﻦﻜﻤﻳ
-.ﻰﻧﺩﻷ﻿ﺍ ﻉﻼ﻿ﻗﻹ﻿ﺎﺑ ﻲﻜﻴﺳﻼ﻿ﻜﻟﺍ ﺱﺎﺴﺣﻹ﻿ﺍ ﻲﻄﻌﻳ `GRUB_CMDLINE_LINUX` ﻭ `splash` dracut --regenerate-all  mkinitcpio -P  /etc/plymouth/plymouthd.conf  argvus  plymouth-set-default-theme argvus  `quiet` `plymouth-set-default-theme argvus`  `argvus`  `/etc/plymouth/plymouthd.conf`  `mkinitcpio -P`  `dracut --regenerate-all`   ءﺍﻮﺘﺣ
+يمكن أيضًا تفعيل Plymouth في `/etc/default/grub` عبر `GRUB_CMDLINE_LINUX` مع `splash`، و`quiet` يمنح تجربة إقلاع بسيطة وكلاسيكية.
 
-##                                                                ﺖﺒﺜﻤﻟﺍ ﻪﻠﻌﻔﻳ ﺎﻣ
+## ما يفعله المثبت
 
-                            :ﺎًﻴﺋﺎﻘﻠﺗ ﺔﻣﺰﺤﻟﺍ ﻒﺋﺎﻇﻭ ﻞﻤﻌﺗ ،ﺔﻴﻗﺮﺘﻟﺍ ﻭﺃ ﺖﻴﺒﺜﺘﻟﺍ ﺪﻌﺑ
+بعد التثبيت الجديد، تعمل خطافات الحزمة تلقائيًا:
 
-1.
+1. `plymouth-set-default-theme argvus` — يكتب `argvus` في `/etc/plymouth/plymouthd.conf`.
+2. `mkinitcpio -P` إذا كان mkinitcpio موجودًا، وإلا `dracut --regenerate-all`.
 
- — writes
+تحافظ الترقية على سمة Plymouth التي اخترتها، لذلك لا تغيّر السمة الافتراضية. ولا تعيد بناء initramfs إلا عندما تكون `argvus` هي السمة النشطة، لأن initramfs يحتوي على نسخة من ملفات السمة المستخدمة.
 
- into
+إذا لم يُعثر على أي من المولّدين، يعرض المثبت تحذيرًا ويجب عليك إعادة بناء initramfs بنفسك. لا يظهر تغيير السمة عند الإقلاع إلا بعد إعادة توليد initramfs، وإعادة التشغيل دون هذه الخطوة هي السبب الأكثر شيوعًا لعبارة «لم تتغير شاشة البداية».
 
-.
-2.
-
- if mkinitcpio exists, otherwise
-
-.
-
-ﻚﻴﻠﻋ ﺐﺠﻳﻭ ﺮﻳﺬﺤﺗ ﺔﻋﺎﺒﻄﺑ ﺖﺒﺜﻤﻟﺍ ﻡﻮﻘﻳ ،ﻦﻳﺪﻟﻮﻤﻟﺍ ﻦﻣ ﻱﺃ ﻰﻠﻋ ﺭﻮﺜﻌﻟﺍ
-ﺪﻌﺑ ﻂﻘﻓ ﻉﻼ﻿ﻗﻹ﻿ﺍ ﺪﻨﻋ ًﺎﻴﺋﺮﻣ ﻢﻴﺜﻟﺍ ﺮﻴﻴﻐﺗ ﺢﺒﺼﻳ .ﻚﺴﻔﻨﺑ initramfs ءﺎﻨ
-            ﺮﺜﻛﻷ﻿ﺍ ﻲﻫ ﺓﻮﻄﺨﻟﺍ ﻩﺬﻫ ﻥﻭﺪﺑ ﻞﻴﻐﺸﺘﻟﺍ ﺓﺩﺎﻋﺇ — initramfs ﺪﻴﻟﻮﺗ ﺓﺩﺎﻋﺇ ﻢﺘﻳ
-                                              ."ﺵﺮﻟﺍ ﺮﻴﻐﺘﻳ ﻢﻟ" ـﻟ ﻊﺋﺎﺸﻟﺍ ﺐﺒﺴﻟﺍ
-
-                ﻭ ﻒﻠﺘﺨﻣ ﻉﻮﺿﻮﻣ ﺭﺎﻴﺘﺧﺍ :ﺮﻴﻛﺬﺗ ﺔﻋﺎﺒﻄﺑ ﻂﻘﻓ ﺔﻣﺰﺤﻟﺍ ﻡﻮﻘﻳ ،ﺔﻟﺍﺯﻹ﻿ﺍ ﺪﻨﻋ
-                                          ﺮﻈﻧﺍ .ﻚﻟ ﺔﻛﻭﺮﺘﻣ initramfs ءﺎﻨﺑ ﺓﺩﺎﻋﺇ
-[                                                                 ﺖﻴﺒﺜﺘﻟﺍ ءﺎﻐﻟﺇ](/docs/argvus-boot-splash/uninstallation/).
+عند الإزالة تطبع الحزمة تذكيرًا فقط: اختيار سمة أخرى وإعادة بناء initramfs متروكان لك. انظر [إلغاء التثبيت](/docs/argvus-boot-splash/uninstallation/).
 
 ##                                                                ﺔﻴﻟﺎﺘﻟﺍ ﺕﺍﻮﻄﺨﻟﺍ
 
-- [                                                                       ﻡﺍﺪﺨﺘﺳﺍ](/docs/argvus-boot-splash/usage/)                     ﻞﻳﺪﺒﺘﻟﺍ ،ﻞﻴﻐﺸﺘﻟﺍ ﺓﺩﺎﻋﺇ ﻥﻭﺪﺑ ﺔﻨﻳﺎﻌﻤﻟﺍ ،ﺖﻴﺒﺜﺘﻟﺍ ﻦﻣ ﻖﻘﺤﺘﻟﺍ —
-المواضيع.
-- [UKI ﻭ systemd-boot splash](/docs/argvus-boot-splash/uki-splash/) — ﻲﻓ ﺔﻴﻄﻘﻨﻟﺍ ﺓﺭﻮﺼﻟﺍ ﻡﺪﺨﺘﺳﺍ UKI.
-- [استكشاف الأخطاء وإصلاحها](/docs/argvus-boot-splash/troubleshooting/) للمسارات المثبتة والمستخدمين.
+- [الاستخدام](/docs/argvus-boot-splash/usage/) — تحقق من التثبيت، وعاين السمة دون إعادة التشغيل، وبدّل بين السمات.
+- [شاشة UKI وsystemd-boot](/docs/argvus-boot-splash/uki-splash/) — استخدم الصورة النقطية في UKI.
+- [استكشاف الأخطاء وإصلاحها](/docs/argvus-boot-splash/troubleshooting/) — إذا لم تتغير شاشة البداية.

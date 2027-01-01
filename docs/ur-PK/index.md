@@ -30,7 +30,7 @@ description: ARGVUS ﮉﯿﺋﺎﮔ ﻦﺸﯿﻟﺎﭩﺴﻧﺍ ﺭﻭﺍ ﻢﯿ
 sudo pacman -S argvus-boot-splash   # or: sudo pacman -U ./argvus-boot-splash-<version>-1-any.pkg.tar.zst
 ```
 
-۔ﮯﮨ ﺎﺗﺮﮐ ﭧﯾﺮﻨﺟ ﮦﺭﺎﺑﻭﺩ initramfs ﺎﮐ ﭖﺁ ﺩﻮﺨﺑ ﺩﻮﺧ ﺭﻭﺍ ﮯﮨ ﺎﺗﺮﮐ ﭧﯿ
+نئی انسٹالیشن پر انسٹالر تھیم کو ڈیفالٹ کے طور پر سیٹ کرتا ہے اور آپ کا initramfs خودکار طور پر دوبارہ جنریٹ کرتا ہے۔ اپ گریڈ آپ کی منتخب کردہ تھیم کو برقرار رکھتا ہے۔
 
 ---
 

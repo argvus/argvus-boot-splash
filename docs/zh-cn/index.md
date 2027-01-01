@@ -37,7 +37,7 @@ Argvus 启动画面是 Argvus 桌面生态系统的 [Plymouth](https://www.freed
 ```sh
 sudo pacman -S argvus-boot-splash   # or: sudo pacman -U ./argvus-boot-splash-<version>-1-any.pkg.tar.zst
 ```
-安装程序将主题设置为默认，并自动重新生成您的 initramfs。
+新安装时，安装程序将主题设置为默认，并自动重新生成您的 initramfs。升级时会保留您选择的主题。
 
 ---
 

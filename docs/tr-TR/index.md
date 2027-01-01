@@ -38,7 +38,7 @@ Arch tabanlı sistemler için:
 sudo pacman -S argvus-boot-splash   # or: sudo pacman -U ./argvus-boot-splash-<version>-1-any.pkg.tar.zst
 ```
 
-Kurucu, temayı varsayılan olarak ayarlar ve initramfs'inizi otomatik olarak yeniden oluşturur.
+Yeni kurulumda kurucu, temayı varsayılan olarak ayarlar ve initramfs'inizi otomatik olarak yeniden oluşturur. Yükseltme, seçtiğiniz temayı korur.
 
 ---
 

@@ -38,7 +38,7 @@ Tài liệu kỹ thuật cho những người đóng góp và người duy trì.
 sudo pacman -S argvus-boot-splash   # or: sudo pacman -U ./argvus-boot-splash-<version>-1-any.pkg.tar.zst
 ```
 
-Trình cài đặt sẽ đặt chủ đề làm mặc định và tự động tái tạo initramfs của bạn.
+Khi cài đặt mới, trình cài đặt sẽ đặt chủ đề làm mặc định và tự động tái tạo initramfs của bạn. Khi nâng cấp, chủ đề bạn đã chọn được giữ nguyên.
 
 ---
 

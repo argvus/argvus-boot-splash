@@ -90,11 +90,13 @@ chứa `splash`, và `quiet` mang lại cảm giác khởi động tối giản 
 
 ## Những gì trình cài đặt thực hiện
 
-Sau khi cài đặt hoặc nâng cấp, các hook của gói sẽ chạy tự động:
+Sau khi cài đặt mới, các hook của gói sẽ chạy tự động:
 
 1. `plymouth-set-default-theme argvus` — ghi `argvus` vào
 `/etc/plymouth/plymouthd.conf`.
 2. `mkinitcpio -P` nếu mkinitcpio tồn tại, nếu không thì `dracut --regenerate-all`.
+
+Khi nâng cấp, chủ đề Plymouth bạn đã chọn được giữ nguyên nên chủ đề mặc định không thay đổi. initramfs chỉ được tạo lại khi `argvus` là chủ đề đang dùng, vì initramfs chứa một bản sao các tệp của chủ đề đó.
 
 Nếu không tìm thấy bộ tạo nào, chương trình cài đặt sẽ in ra cảnh báo và bạn phải
 tự xây dựng lại initramfs. Một thay đổi chủ đề chỉ trở nên hiển thị khi khởi động sau

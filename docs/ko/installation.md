@@ -75,10 +75,12 @@ sudo update-initramfs -u        # Debian/Ubuntu
 
 ## 설치 프로그램이 수행하는 작업
 
-설치 또는 업그레이드 후 패키지 훅은 자동으로 실행됩니다:
+새로 설치한 후 패키지 훅은 자동으로 실행됩니다:
 
 1. `plymouth-set-default-theme argvus` — `argvus`를 `/etc/plymouth/plymouthd.conf`에 씁니다.
 2. mkinitcpio가 존재하면 `mkinitcpio -P`, 그렇지 않으면 `dracut --regenerate-all`.
+
+업그레이드는 사용자가 선택한 Plymouth 테마를 유지하므로 기본 테마를 변경하지 않습니다. initramfs는 `argvus`가 활성 테마인 경우에만 다시 빌드됩니다. initramfs에는 사용 중인 테마 파일의 사본이 들어 있기 때문입니다.
 
 둘 중 어떤 생성기(generator)도 발견되지 않으면 설치 프로그램은 경고를 출력하며 사용자가 직접 initramfs를 재빌드해야 합니다. 테마 변경은 initramfs가 재생성된 후에만 부팅 시 표시됩니다 — 이 단계를 생략하고 재부팅하는 것이 "스플래시가 변경되지 않았다"는 가장 일반적인 원인입니다.
 

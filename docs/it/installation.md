@@ -75,10 +75,12 @@ Plymouth può anche essere abilitato in `/etc/default/grub` con `GRUB_CMDLINE_LI
 
 ## Cosa fa l'installer
 
-Dopo l'installazione o l'aggiornamento, gli hook del pacchetto vengono eseguiti automaticamente:
+Dopo una nuova installazione, gli hook del pacchetto vengono eseguiti automaticamente:
 
 1. `plymouth-set-default-theme argvus` — scrive `argvus` in `/etc/plymouth/plymouthd.conf`.
 2. `mkinitcpio -P` se mkinitcpio esiste, altrimenti `dracut --regenerate-all`.
+
+Un aggiornamento mantiene il tema Plymouth scelto, quindi non modifica il tema predefinito. L'initramfs viene ricostruito solo quando `argvus` è il tema attivo, perché contiene una copia dei file del tema in uso.
 
 Se nessun generatore viene trovato, l'installer stampa un avviso e devi ricostruire l'initramfs da solo. Un cambio di tema diventa visibile solo all'avvio dopo che l'initramfs è stato rigenerato — riavviare senza questo passaggio è la ragione più comune per cui «lo splash non è cambiato».
 

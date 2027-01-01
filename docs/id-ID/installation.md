@@ -90,11 +90,13 @@ yang berisi `splash`, dan `quiet` memberikan nuansa boot minimal klasik.
 
 ## Apa yang dilakukan penginstal
 
-Setelah instalasi atau peningkatan, hook paket berjalan secara otomatis:
+Setelah instalasi baru, hook paket berjalan secara otomatis:
 
 1. `plymouth-set-default-theme argvus` — menulis `argvus` ke dalam
 `/etc/plymouth/plymouthd.conf`.
 2. `mkinitcpio -P` jika mkinitcpio ada, jika tidak `dracut --regenerate-all`.
+
+Peningkatan mempertahankan tema Plymouth yang Anda pilih, sehingga tema default tidak berubah. initramfs hanya dibangun ulang ketika `argvus` adalah tema yang aktif, karena initramfs menyimpan salinan berkas tema yang sedang digunakan.
 
 Jika tidak ada generator yang ditemukan, pemasang akan mencetak peringatan dan Anda harus
 membangun ulang initramfs sendiri. Perubahan tema hanya akan terlihat saat boot setelah

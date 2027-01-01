@@ -75,10 +75,12 @@ Plymouth kann auch in `/etc/default/grub` mit `GRUB_CMDLINE_LINUX` aktiviert wer
 
 ## Was der Installer macht
 
-Nach der Installation oder dem Upgrade laufen die Paket-Hooks automatisch:
+Nach einer Neuinstallation laufen die Paket-Hooks automatisch:
 
 1. `plymouth-set-default-theme argvus` — schreibt `argvus` in `/etc/plymouth/plymouthd.conf`.
 2. `mkinitcpio -P`, wenn mkinitcpio existiert, andernfalls `dracut --regenerate-all`.
+
+Ein Upgrade behält das von Ihnen gewählte Plymouth-Thema bei und ändert daher das Standardthema nicht. Das initramfs wird nur neu erstellt, wenn `argvus` das aktive Thema ist, da das initramfs eine Kopie der Dateien des verwendeten Themas enthält.
 
 Wenn kein Generator gefunden wird, zeigt der Installer eine Warnung an und Sie müssen das initramfs selbst neu erstellen. Ein Themenwechsel wird nur beim Boot sichtbar, nachdem das initramfs neu generiert wurde — ein Neustart ohne diesen Schritt ist der mit Abstand häufigste Grund dafür, dass „der Splash nicht geändert wurde“.
 

@@ -85,29 +85,23 @@ sudo update-initramfs -u        # Debian/Ubuntu
 # or: sudo dracut --regenerate-all
 ```
 
-ﮯﮨ ﺎﺘﮑﺳ ﺎﺟ ﺎﯿﮐ ﯽﮭﺑ ﻝﺎﻌﻓ ﮫﺗﺎﺳ ﮯﮐ `.sig` ﮟﯿﻣ `/etc/default/grub` ﻮﮐ ﮫﺗﻮ
- `GRUB_CMDLINE_LINUX` `splash` ﺭﻭﺍ `quiet` ۔ﮯﮨ ﺎﺘﯾﺩ ﺱﺎﺴﺣﺍ ﺎﮐ ﭦﻮﺑ ﻢﮐ ﮯﺳ ﻢﮐ ﯽﮑﯿﺳﻼ﻿ﮐ
+Plymouth کو `/etc/default/grub` میں `GRUB_CMDLINE_LINUX` کے ذریعے `splash` شامل کر کے بھی فعال کیا جا سکتا ہے، اور `quiet` کلاسک کم سے کم بوٹ کا تجربہ دیتا ہے۔
 
-##                                                            ﮯﮨ ﺎﺗﺮﮐ ﺎﯿﮐ ﺮﻟﺎﭩﺴﻧﺍ
+## انسٹالر کیا کرتا ہے
 
-                    :ﮟﯿﮨ ﮯﺗﺎﺟ ﻞﭼ ﺩﻮﺨﺑ ﺩﻮﺧ ﺲﮐﻮﮨ ﺞﯿﮑﯿﭘ ،ﺪﻌﺑ ﮯﮐ ﮉﯾﺮﮔ ﭖﺍ ﺎﯾ ﻝﺎﭩﺴﻧﺍ
+نئی انسٹالیشن کے بعد، پیکج ہکس خودکار طور پر چلتے ہیں:
 
-1. `plymouth-set-default-theme argvus` — ﮟﯿﻣ `argvus` ﮯﮨ ﺎﺘﮭﮑﻟ
-`/etc/plymouth/plymouthd.conf`.
-2.          ۔dracut --regenerate-all ﮧﻧﺭﻭ ،`mkinitcpio -P` `dracut --regenerate-all`  ﻮﺗ ﮯﮨ ﺩﻮﺟﻮﻣ mkinitcpio ﺮﮔﺍ
+1. `plymouth-set-default-theme argvus` — `argvus` کو `/etc/plymouth/plymouthd.conf` میں لکھتا ہے۔
+2. اگر mkinitcpio موجود ہو تو `mkinitcpio -P`، ورنہ `dracut --regenerate-all`۔
 
-ﮯﮨ ﯽﻣﺯﻻ﻿ ﻮﮐ ﭖﺁ ﺭﻭﺍ ﮯﮨ ﺎﺗﺎﮭﮐﺩ ﮓﻨﻧﺭﺍﻭ ﮏﯾﺍ ﺮﻟﺎﭩﺴﻧﺍ ﻮﺗ ،ﺎﺘﻠﻣ ﮟﯿﮩﻧ ﺮﭩﯾﺮﻨﺟ ﯽﮭﺑ ﯽﺋﻮﮐ ﺮ
-ﮯﮨ ﯽﺗﻮﮨ ﺮﮨﺎﻇ ﺪﻌﺑ ﮯﮐ ﭦﻮﺑ ﻑﺮﺻ ﯽﻠﯾﺪﺒﺗ ﯽﮐ ﻢﯿﮭﺗ ۔ﮟﯾﺮﮐ ﺮﯿﻤﻌﺗ ﮦﺭﺎﺑﻭﺩ ﻮﮐ initramfs ﭖﺁ
-initramfs ﮯﮨ ﻢﮨﺍ ﮦﺩﺎﯾﺯ ﮯﺳ ﺐﺳ ﺎﻧﺮﮐ ﻉﻭﺮﺷ ﮦﺭﺎﺑﻭﺩ ﺮﯿﻐﺑ ﮯﮐ ﮯﻠﺣﺮﻣ ﺱﺍ — ﮯﮨ ﺎﮨﺭ ﺎﺟ ﺎﯿﮐ
-                                      ۔'ﺍﻮﮨ ﮟﯿﮩﻧ ﻞﯾﺪﺒﺗ ﺶﯿﻠﭙﺳ' ﮧﮐ ﮯﮨ ﮧﯾ ﮧﺟﻭ ﻡﺎﻋ
+اپ گریڈ آپ کی منتخب کردہ Plymouth تھیم کو برقرار رکھتا ہے، اس لیے ڈیفالٹ تھیم تبدیل نہیں ہوتی۔ initramfs صرف اس وقت دوبارہ بنایا جاتا ہے جب `argvus` فعال تھیم ہو، کیونکہ initramfs میں استعمال ہونے والی تھیم کی فائلوں کی ایک نقل ہوتی ہے۔
 
-        ﺭﻭﺍ ﺏﺎﺨﺘﻧﺍ ﺎﮐ ﻢﯿﮭﺗ ﻒﻠﺘﺨﻣ :ﮯﮨ ﺎﺗﺮﮐ ﭧﻧﺮﭘ ﯽﻧﺎﮨﺩ ﺩﺎﯾ ﮏﯾﺍ ﻑﺮﺻ ﺞﮑﯿﭘ ﺮﭘ ﮯﻧﺎﭩﮨ
-initramfs ﮟﯿﮭﮑﯾﺩ ۔ﮯﮨ ﯽﺌﮔ ﯼﺩ ﮌﻮﮭﭼ ﺮﭘ ﭖﺁ ﺮﯿﻤﻌﺗ ﮦﺭﺎﺑﻭﺩ ﯽﮐ
-[                                                               ﺎﻧﺎﭩﮨ ﻦﺸﯿﻟﺎﭩﺴﻧﺍ](/docs/argvus-boot-splash/uninstallation/).
+اگر کوئی جنریٹر نہ ملے تو انسٹالر ایک انتباہ دکھاتا ہے اور آپ کو initramfs خود دوبارہ بنانا ہوگا۔ تھیم کی تبدیلی بوٹ کے وقت تب ہی نظر آتی ہے جب initramfs دوبارہ جنریٹ ہو جائے — اس مرحلے کے بغیر ری بوٹ کرنا "اسپلیش تبدیل نہیں ہوا" کی سب سے عام وجہ ہے۔
+
+ہٹانے پر پیکج صرف ایک یاددہانی دکھاتا ہے: کوئی دوسری تھیم منتخب کرنا اور initramfs دوبارہ بنانا آپ کی ذمہ داری ہے۔ دیکھیں [ان انسٹالیشن](/docs/argvus-boot-splash/uninstallation/)۔
 
 ##                                                                   ﺕﺎﻣﺍﺪﻗﺍ ﮯﻠﮔﺍ
 
-- [                                                                       ﻝﺎﻤﻌﺘﺳﺍ](/docs/argvus-boot-splash/usage/)            ﮟﯾﺮﮐ ﭻﺋﻮﺳ ،ﮟﯾﺮﮐ ﮦﺭﺎﻈﻧ ﺶﯿﭘ ﮯﮐ ﭦﻮﺒﯾﺭ ﺮﯿﻐﺑ ،ﮟﯾﺮﮐ ﻖﯾﺪﺼﺗ ﯽﮐ ﻦﺸﯿﻟﺎﭩﺴﻧﺍ —
-  تھیمز
-- [UKI ﺭﻭﺍ systemd-boot ﺵﻼ﻿ﭙﺳ](/docs/argvus-boot-splash/uki-splash/) — UKI ۔ﮟﯾﺮﮐ ﻝﺎﻤﻌﺘﺳﺍ ﭗﯿﻣ ﭧﺑ ﮟﯿﻣ
-- نصب شدہ اور صارف کے راستوں کے لیے [Tubleshooting](/docs/argvus-boot-splash/troubleshooting/)۔
+- [استعمال](/docs/argvus-boot-splash/usage/) — انسٹالیشن کی تصدیق کریں، ری بوٹ کے بغیر پیش نظارہ دیکھیں، اور تھیمز تبدیل کریں۔
+- [UKI اور systemd-boot اسپلیش](/docs/argvus-boot-splash/uki-splash/) — UKI میں بٹ میپ استعمال کریں۔
+- [خرابیوں کا ازالہ](/docs/argvus-boot-splash/troubleshooting/) — اگر اسپلیش تبدیل نہ ہو۔

@@ -90,11 +90,13 @@ Plymouth ayrıca `/etc/default/grub` içinde `GRUB_CMDLINE_LINUX` ile etkinleşt
 
 ## Kurulumcunun yaptığı şey
 
-Kurulum veya yükseltme sonrası, paket kancaları otomatik olarak çalışır:
+Yeni kurulumdan sonra, paket kancaları otomatik olarak çalışır:
 
 1. `plymouth-set-default-theme argvus` — `argvus` öğesini
 `/etc/plymouth/plymouthd.conf` içerisine yazar.
 2. mkinitcpio mevcutsa, `mkinitcpio -P` aksi takdirde `dracut --regenerate-all`.
+
+Yükseltme, seçtiğiniz Plymouth temasını korur ve varsayılan temayı değiştirmez. initramfs yalnızca `argvus` etkin tema olduğunda yeniden oluşturulur, çünkü initramfs kullanılan temanın dosyalarının bir kopyasını içerir.
 
 Her iki jeneratör de bulunamazsa, yükleyici bir uyarı verir ve initramfs'i kendiniz
 yeniden oluşturmalısınız. Bir tema değişikliği, sadece

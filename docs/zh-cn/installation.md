@@ -72,10 +72,12 @@ sudo update-initramfs -u        # Debian/Ubuntu
 
 ## 安装程序的操作
 
-在安装或升级后，包钩子会自动运行：
+在新安装后，包钩子会自动运行：
 
 1. `plymouth-set-default-theme argvus` — 将 `argvus` 写入 `/etc/plymouth/plymouthd.conf`。
 2. 如果存在 mkinitcpio 则执行 `mkinitcpio -P`，否则执行 `dracut --regenerate-all`。
+
+升级会保留你选择的 Plymouth 主题，因此不会更改默认主题。只有当 `argvus` 是当前主题时才会重建 initramfs，因为 initramfs 中保存着该主题文件的副本。
 
 如果找不到生成器，安装程序会打印警告，并且必须自己重建 initramfs。只有在重新生成 initramfs 后，主题更改才会在启动时可见——不执行此步骤直接重启是“启动画面未更改”的最常见原因。
 

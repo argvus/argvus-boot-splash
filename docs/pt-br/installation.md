@@ -97,12 +97,14 @@ Se preferir compilar o pacote a partir do repositório, veja o
 
 ## O que o instalador faz
 
-Após a instalação ou atualização, os hooks do pacote são executados
+Após uma instalação nova, os hooks do pacote são executados
 automaticamente:
 
 1. `plymouth-set-default-theme argvus` — grava `argvus` em
    `/etc/plymouth/plymouthd.conf`.
 2. `mkinitcpio -P` se o mkinitcpio existir; caso contrário `dracut --regenerate-all`.
+
+Uma atualização mantém o tema do Plymouth que você escolheu, por isso não altera o tema padrão. O initramfs só é reconstruído quando o `argvus` é o tema ativo, porque o initramfs guarda uma cópia dos arquivos do tema em uso.
 
 Se nenhum dos dois geradores for encontrado, o instalador mostra um aviso e você
 precisa reconstruir o initramfs manualmente. Uma mudança de tema só fica visível
